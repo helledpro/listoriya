@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useState,useRef} from "react"
-import {House,ArrowUpDown,List,ArrowRight,Heart,ShoppingCart,LayoutGrid,ChevronRight,Search,SlidersHorizontal,X,Menu,ChevronDown,Check} from "lucide-react"
+import {ArrowLeft,FileText,Printer,House,ArrowUpDown,List,ArrowRight,Heart,ShoppingCart,LayoutGrid,ChevronRight,Search,SlidersHorizontal,X,Menu,ChevronDown,Check} from "lucide-react"
 import type {Site,Product} from "./content"
 import {Contacts} from './contacts'
 import {Help} from './help'
@@ -21,25 +21,35 @@ function visibleTraits(tags:string[][]){
  const format=tags[4].find(t=>t!=='Развивающие задания')||tags[4][0]
  return Array.from(new Set([...tags[0],...tags[1],...tags[3],format].filter(Boolean)))
 }
-export default function Shop({site}:{site:Site}){
+export default function Shop({site,productId}:{site:Site,productId?:string}){
  const {products:books,blocks:h}=site
+ const index=books.findIndex(b=>b.id===productId)
+ const [sheet,setSheet]=useState(false)
  const empty:number[]=books.map(()=>0)
  const adminLink=site.owner?<a href="/admin">Управление сайтом</a>:null
 
  const [expanded,expand]=useState(false)
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))expand(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[])
- const [cart,C]=useState(empty),[liked,L]=useState<number[]>([]),[chosen,set]=useState<string[]>([]),[query,Q]=useState(""),[limit,more]=useState(8),[panel,P]=useState(""),[index,I]=useState(0),[busy,B]=useState(false),[error,E]=useState(""),[code,K]=useState("")
+ const [cart,C]=useState(empty),[liked,L]=useState<number[]>([]),[chosen,set]=useState<string[]>([]),[query,Q]=useState(""),[limit,more]=useState(8),[panel,P]=useState(""),[busy,B]=useState(false),[error,E]=useState(""),[code,K]=useState("")
  const [downloads,D]=useState(empty);const dialog=useRef<HTMLDialogElement>(null),key=useRef("")
- useEffect(()=>{try{const saved=JSON.parse(localStorage.listoriaPDF||'{}')
+ useEffect(()=>{function sync(){try{const saved=JSON.parse(localStorage.listoriaPDF||'{}')
  const ids:string[]=saved.ids||Array.from({length:22},(_,i)=>'base'+i)
  C(books.map(b=>b.pdf&&saved.cart?.[ids.indexOf(b.id)]===1?1:0))
  L(books.flatMap((b,i)=>saved.liked?.includes(ids.indexOf(b.id))?[i]:[]))
- }catch{}},[])
+ }catch{}}
+ sync();window.addEventListener('pageshow',sync);window.addEventListener('storage',sync)
+ return ()=>{window.removeEventListener('pageshow',sync);window.removeEventListener('storage',sync)}
+ },[books])
  useEffect(()=>{if(panel){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}else dialog.current?.close();document.body.style.overflow=panel?'hidden':'';return ()=>{document.body.style.overflow=''}},[panel])
  function save(c=cart,l=liked){C(c);L(l);try{localStorage.listoriaPDF=JSON.stringify({cart:c,liked:l,ids:books.map(b=>b.id)})}catch{}}
  function change(i:number,d:number){key.current="";save(cart.map((q,j)=>j===i?Math.min(1,Math.max(0,q+d)):q))}
  const total=books.reduce((s,b,i)=>s+b.price*cart[i],0),count=cart.reduce((a,b)=>a+b,0),book=books[index]
- function show(i:number){I(i);P("Набор")}
+ function linkFor(i:number){
+  return {href:'/product/'+encodeURIComponent(books[i].id),onClick:(e:React.MouseEvent<HTMLAnchorElement>)=>{
+   if(productId||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
+   history.replaceState({...history.state,listoriaView:{hash:location.hash,category,chosen,query,limit,sort,list,unfold,y:window.scrollY}},'')
+  }}
+ }
  function fav(i:number){let on=liked.includes(i);return <button className="circle fav" aria-label={on?"Убрать из избранного":"В избранное"} aria-pressed={on} onClick={()=>save(cart,on?liked.filter(j=>j!==i):[...liked,i])}><Heart size={21} fill={on?'#fb633b':'none'} color={on?'#fb633b':'currentColor'}/></button>}
  function buy(i:number){if(!books[i].pdf&&!cart[i])return <span>Скоро в продаже</span>;return cart[i]?(panel==="Корзина"?<button aria-label="Убрать из корзины" onClick={()=>change(i,-1)}><X size={20}/></button>:<button className="add" onClick={()=>P("Корзина")}>В корзине</button>):<button className="add" onClick={()=>change(i,1)}>{category!==null&&<ShoppingCart size={21}/>}В корзину</button>}
  const toggle=(t:string)=>{set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t]);more(9)}
@@ -52,6 +62,13 @@ export default function Shop({site}:{site:Site}){
  }
  useEffect(()=>{
    function restore(){
+     if(productId)return
+     const saved=history.state?.listoriaView
+     if(saved&&saved.hash===location.hash){
+       categorySet(saved.category);set(saved.chosen);Q(saved.query);more(saved.limit);sortSet(saved.sort);listSet(saved.list);unfoldSet(saved.unfold)
+       requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:saved.y,behavior:'instant'})))
+       return
+     }
      const parts=location.hash.slice(1).split('?')
      const page=parts[0].split('/')[0]
      const isHelp=page==='faq'||Object.hasOwn(documents,page)
@@ -69,6 +86,7 @@ export default function Shop({site}:{site:Site}){
    if(t)params.set('section',t)
    if(q)params.set('q',q)
    const hash='#catalog'+(params.size?'?'+params:'')
+   if(productId){location.assign('/'+hash);return}
    if(location.hash!==hash)history.pushState(null,'',hash)
    navigate(t,q)
  }
@@ -92,7 +110,7 @@ export default function Shop({site}:{site:Site}){
  const sorted=[...found].sort((a,b)=>sort==="asc"?books[a].price-books[b].price:sort==="desc"?books[b].price-books[a].price:sort==="new"?tagged(b,'Новинки')-tagged(a,'Новинки'):(tagged(b,'Хиты продаж')-tagged(a,'Хиты продаж')||a-b)*(sort==='popular'?1:-1))
  const nav=<><button onClick={()=>go()}>Каталог</button>{sections.map((s,j)=><button key={s} onClick={()=>enter(j)}>{s}</button>)}{options[9].map(t=><button key={t} onClick={()=>go(t)}>{t}</button>)}</>
  const extra=info.map(t=><button key={t} onClick={()=>{E("");P(t)}}>{t}</button>)
- const logo=<a className={h.imageLogo?"logo":"logo wordmark"} href="#"><img className="brand" src={h.imageLogo||"/art/listoria.svg"} alt="Листория"/>{h.tagline&&<em>{!h.imageLogo&&h.tagline==="Игры и задания для детей"?<>Игры и задания<br/>для детей</>:h.tagline}</em>}</a>
+ const logo=<a className={h.imageLogo?"logo":"logo wordmark"} href="/"><img className="brand" src={h.imageLogo||"/art/listoria.svg"} alt="Листория"/>{h.tagline&&<em>{!h.imageLogo&&h.tagline==="Игры и задания для детей"?<>Игры и задания<br/>для детей</>:h.tagline}</em>}</a>
  const order=[0,1,2,4,5,3,6,7]
  const short=['Логика и мышление','Математика и счёт','Внимание и восприятие','Речь и коммуникация','Моторика и графика']
  const links=[[0,1,2,3,4],[0,1,3,2,4],[0,3,5,8,7],[0,3,4,5,6],[0,1,2,3],[0,4,1,2,3],[0,3,4],[11,10]]
@@ -103,8 +121,27 @@ export default function Shop({site}:{site:Site}){
  return <main><header>{logo}<nav><button className="catalogBtn" aria-controls="mega" aria-expanded={expanded} onClick={()=>expand(!expanded)}><LayoutGrid size={21}/>Каталог<ChevronDown size={16}/></button>{options[9].map(t=><button key={t} onClick={()=>go(t)}>{t}</button>)}<button onClick={()=>P("О проекте")}>О проекте</button></nav>
  <div className="actions">{search}<button aria-label="Избранное" onClick={()=>P("Избранное")}><Heart fill={liked.length?"#ed8569":"none"}/></button><button className="basket" aria-label={"Корзина "+count} onClick={()=>P("Корзина")}><ShoppingCart size={25}/>{count>0&&<b>{count}</b>}</button><button className="mobile" aria-label="Меню" onClick={()=>P("Меню")}><Menu/></button></div></header>
  {expanded&&<div id="mega">{order.map(i=><div key={i}><button className="head" onClick={()=>enter(i)}><img alt="" src={'/icons/'+icons[i]+'.svg'}/>{h["title"+i].replaceAll("\n"," ")}</button>{links[i].map(j=>{const t=options[groups[i]][j];return <button key={j} onClick={()=>go(t)}>{(i===4||i===5)&&<img className="mini" alt="" src={"/icons/"+(i===4?["1f337","2600","1f342","2744"]:["1f384","1f380","2b50","1f514","1f338","1f680"])[j]+".svg"}/>}{i===1?short[j]:i===3&&j===0?'Игры на липучках':i===6&&j===3?'Материалы для занятий':i===7&&j===10?'Тематические наборы':t}</button>})}{i!==7&&i!==6&&links[i].length<options[groups[i]].length&&<button className="view" onClick={()=>enter(i)}>Показать все<ChevronRight size={13}/></button>}</div>)}</div>}
- {help?<Help route={help} h={h}/>:category!==null?( <div className="collection">
- <div className="crumbs"><a href="#" aria-label="Главная"><House size={20}/></a><button onClick={()=>go()}>Каталог</button>{parent>=0&&<><ChevronRight/><button onClick={()=>enter(parent)}>{sections[parent]}</button></>}{(active||primary>=0)&&<><ChevronRight/><span>{heading}</span></>}</div>
+ {book?<section className="productPage">
+ <div className="crumbs"><a href="/" aria-label="Главная"><House size={18}/></a><ChevronRight/><a href="/#catalog">Каталог</a><ChevronRight/><span>{book.name}</span></div>
+ <div className="productLayout">
+ <div className="gallery">
+ {/^base\d+$/.test(book.id)&&book.cover==='/'+book.id.slice(4)+'.webp'?<>
+ <div className={sheet?'bigArt paperView':'bigArt'}><img src={sheet?book.cover:'/catalog/'+book.id+'.webp'} alt={book.name} fetchPriority="high"/></div>
+ <div className="galleryTabs"><button aria-pressed={!sheet} onClick={()=>setSheet(false)}>Обложка</button><button aria-pressed={sheet} onClick={()=>setSheet(true)}>Первый лист</button></div></>:<div className="bigArt paperView"><img src={book.cover} alt={book.name}/></div>}
+ </div>
+ <div className="productCopy">
+ <h1>{book.name}</h1>
+ <div className="fileInfo"><FileText size={19}/>{fmt(book.pages)}</div>
+ <p>{book.desc}</p>
+ {traits(book)}
+ <div className="purchase"><strong>{money(book.price)}</strong>{buy(index)}{fav(index)}</div>
+ {book.sample&&<a className="tryPdf" href={book.sample} target="_blank" rel="noopener"><FileText size={19}/>Открыть фрагмент PDF<ArrowRight size={17}/></a>}
+ <div className="printNote"><Printer size={21}/><span>Электронный материал для печати на А4. Ссылки на пробные PDF появятся после оформления без оплаты.</span></div>
+ <details><summary>Все характеристики<ChevronDown size={18}/></summary>{traits(book,true)}</details>
+ </div></div>
+ <a className="returnLink" href="/#catalog" onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&document.referrer===location.origin+'/'&&history.length>1){e.preventDefault();history.back()}}}><ArrowLeft size={18}/>Вернуться к материалам</a>
+ </section>:help?<Help route={help} h={h}/>:category!==null?( <div className="collection">
+ <div className="crumbs"><a href="/" aria-label="Главная"><House size={20}/></a><button onClick={()=>go()}>Каталог</button>{parent>=0&&<><ChevronRight/><button onClick={()=>enter(parent)}>{sections[parent]}</button></>}{(active||primary>=0)&&<><ChevronRight/><span>{heading}</span></>}</div>
  <div className="shelf">
  <aside aria-label="Фильтры каталога">
  {filterOrder.map(g=>{
@@ -139,9 +176,9 @@ export default function Shop({site}:{site:Site}){
  const b=books[i],badges=b.tags[9],badge=badges.includes('Акции')?'Акция':badges.includes('Хиты продаж')?'Хит':badges.includes('Новинки')?'Новинка':''
  const original=/^base\d+$/.test(b.id)&&b.cover==='/'+b.id.slice(4)+'.webp'
  return <article key={b.id}>
- <button className="picture" onClick={()=>show(i)}><img className={original?'':'uploaded'} loading="lazy" src={original?'/catalog/'+b.id+'.webp':b.cover} alt={b.name}/>{badge&&<b data-kind={badge}>{badge}</b>}</button>
+ <a className="picture" {...linkFor(i)}><img className={original?'':'uploaded'} loading="lazy" src={original?'/catalog/'+b.id+'.webp':b.cover} alt={b.name}/>{badge&&<b data-kind={badge}>{badge}</b>}</a>
  {fav(i)}
- <div className="itemInfo"><button onClick={()=>show(i)}>{b.name}</button>{traits(b)}{list&&<p>{b.desc}</p>}
+ <div className="itemInfo"><a {...linkFor(i)}>{b.name}</a>{traits(b)}{list&&<p>{b.desc}</p>}
  <small>{fmt(b.pages)}</small>
  <div><strong>{money(b.price)}</strong>{buy(i)}</div></div></article>})}</div>
  {limit<found.length&&<button className="cta more" onClick={()=>more(limit+9)}>Показать ещё</button>}
@@ -154,27 +191,26 @@ export default function Shop({site}:{site:Site}){
  <div className="toolbar"><div className="filters">{options[0].map(t=><button key={t} aria-pressed={chosen.includes(t)} onClick={()=>toggle(t)}>{t}</button>)}</div><label className="search"><Search size={20}/><input aria-label="Поиск по каталогу" type="search" value={query} onChange={e=>{Q(e.target.value);more(9)}} placeholder="Найти задание"/></label></div>
  {(chosen.length>0||query)&&<div className="tags"><b aria-live="polite">Найдено · {found.length}</b>{chosen.map(t=><button key={t} onClick={()=>toggle(t)}>{t}<X size={15}/></button>)}<button className="all" onClick={()=>go()}>Сбросить всё</button></div>}
  {!found.length&&<div className="nothing"><h3>{chosen.includes('Физическое пособие')?'Пока доступны только PDF':'Нет подходящих материалов'}</h3><p>Попробуйте убрать часть фильтров или изменить запрос.</p><button className="add" onClick={()=>go()}>Все материалы</button></div>}
- <div className="grid">{found.slice(0,limit).map(i=>{const b=books[i];return <article key={i}><button className="cover" onClick={()=>show(i)}><img loading="lazy" src={b.cover} alt={b.name}/></button>{fav(i)}<div className="row"><button className="title" onClick={()=>show(i)}>{b.name}</button></div>{traits(b)}<div className="meta">{fmt(b.pages)}</div><div className="row"><strong>{money(b.price)}</strong>{buy(i)}</div></article>})}</div>
+ <div className="grid">{found.slice(0,limit).map(i=>{const b=books[i];return <article key={i}><a className="cover" {...linkFor(i)}><img loading="lazy" src={b.cover} alt={b.name}/></a>{fav(i)}<div className="row"><a className="title" {...linkFor(i)}>{b.name}</a></div>{traits(b)}<div className="meta">{fmt(b.pages)}</div><div className="row"><strong>{money(b.price)}</strong>{buy(i)}</div></article>})}</div>
  {limit<found.length&&<button className="cta more" onClick={()=>more(limit+8)}>Показать ещё {Math.min(8,found.length-limit)}</button>}</section>
  </>}
- {!help&&<section id="play"><h2>{h.guide}</h2><a className="sample" href={h.freePdf} download>Скачать пробный лист PDF</a>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
+ {!help&&!productId&&<section id="play"><h2>{h.guide}</h2><a className="sample" href={h.freePdf} download>Скачать пробный лист PDF</a>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
  <footer className="storeFoot"><div>{logo}{adminLink}</div>
  <div className="footCols">
- <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="#catalog">Наши материалы</a></div>
- <div><h3>Покупателям</h3><a href="#faq/order">Как купить</a><a href="#faq/payment">Оплата</a><a href="#faq/download">Скачивание</a><a href="#faq/print">Печать</a></div>
- <div><h3>Информация</h3><a href="#faq">Вопросы и ответы</a><a href="#rules">Правила использования материалов</a><a href="#terms">Пользовательское соглашение</a><a href="#privacy">Политика конфиденциальности</a></div>
- <div><h3>Контакты и поддержка</h3><Contacts/><a href="#faq/account">Личный кабинет</a></div>
+ <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a></div>
+ <div><h3>Покупателям</h3><a href="/#faq/order">Как купить</a><a href="/#faq/payment">Оплата</a><a href="/#faq/download">Скачивание</a><a href="/#faq/print">Печать</a></div>
+ <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a><a href="/#rules">Правила использования материалов</a><a href="/#terms">Пользовательское соглашение</a><a href="/#privacy">Политика конфиденциальности</a></div>
+ <div><h3>Контакты и поддержка</h3><Contacts/><a href="/#faq/account">Личный кабинет</a></div>
  </div></footer><div className="credits">Иллюстрации <a href="https://github.com/jdecked/twemoji">Twemoji</a> © Twitter и соавторы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
- <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel==="Набор"?book.name:panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
- {panel==="Меню"&&<>{search}<a href="#" onClick={()=>P("")}>Главная</a>{nav}<a href="#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}
+ <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
+ {panel==="Меню"&&<>{search}<a href="/" onClick={()=>P("")}>Главная</a>{nav}<a href="/#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}
  {panel==="Фильтры"&&<><div className="filterbody">{filterOrder.map(k=><details key={k} open={k===filterOrder[0]||options[k].some(x=>chosen.includes(x))}><summary>{labels[k]}<ChevronDown/></summary>{options[k].map(x=><label key={x}><input type="checkbox" checked={chosen.includes(x)} onChange={()=>toggle(x)}/>{x}</label>)}</details>)}</div><div className="filterend"><button onClick={()=>{set([]);Q("");more(9)}}>Сбросить</button><button className="add" onClick={()=>P("")}>Показать · {found.length}</button></div></>}
- {panel==="О проекте"&&<><p style={{whiteSpace:"pre-line"}}>{h.about}</p><a href={help?"#faq/use":"#play"} onClick={()=>P("")}>{h.guide}</a></>}
+ {panel==="О проекте"&&<><p style={{whiteSpace:"pre-line"}}>{h.about}</p><a href={help||productId?"/#faq/use":"#play"} onClick={()=>P("")}>{h.guide}</a></>}
  {panel==="Контакты"&&<><p>По всем вопросам пишите в сообщения сообщества ВКонтакте.</p><Contacts/></>}
  
  {panel==="Доставка и оплата"&&<><p style={{whiteSpace:"pre-line"}}>{h.payment}</p><a className="cta" href={h.freePdf} download>Скачать пробный лист</a></>}
- {panel==="Набор"&&<><article><img src={book.cover} alt={book.name}/>{fav(index)}</article>{traits(book,true)}<p>{book.desc}</p>{book.sample&&<a className="sample" href={book.sample} target="_blank" rel="noopener">Открыть фрагмент PDF</a>}<p>{fmt(book.pages)}</p><div className="row"><strong>{money(book.price)}</strong>{buy(index)}</div></>}
- {["Корзина","Избранное"].includes(panel)&&<>{books.map((b,i)=>(panel==="Корзина"?cart[i]>0:liked.includes(i))&&<div className="item" key={i}><button onClick={()=>show(i)}><img src={b.cover} alt={b.name}/></button><div><button onClick={()=>show(i)}>{b.name}</button><br/>{money(b.price)}</div>{panel==="Избранное"?fav(i):buy(i)}</div>)}
- {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
- {panel==="Оформление"&&<form onSubmit={submit}>{books.map((b,i)=>cart[i]>0&&<div className="row" key={i}>{b.name}<b>{money(cart[i]*b.price)}</b></div>)}<strong>Итого {money(total)}</strong><label>Электронная почта<input type="email" name="email" autoComplete="email" required maxLength={254} onChange={()=>key.current=""} placeholder="name@example.ru"/></label><p>Тестовое оформление без оплаты. Можно указать тестовую почту. Ссылки на PDF появятся на экране сразу после оформления.</p><a href="#privacy" onClick={()=>P("")}>Политика конфиденциальности</a>{error&&<p role="alert">{error}</p>}<button disabled={busy} className="cta">{busy?"Отправляем…":"Получить пробные PDF"}</button><button type="button" disabled={busy} onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
+ {["Корзина","Избранное"].includes(panel)&&<>{books.map((b,i)=>(panel==="Корзина"?cart[i]>0:liked.includes(i))&&<div className="item" key={i}><a {...linkFor(i)}><img src={b.cover} alt={b.name}/></a><div><a {...linkFor(i)}>{b.name}</a><br/>{money(b.price)}</div>{panel==="Избранное"?fav(i):buy(i)}</div>)}
+ {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="/#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
+ {panel==="Оформление"&&<form onSubmit={submit}>{books.map((b,i)=>cart[i]>0&&<div className="row" key={i}>{b.name}<b>{money(cart[i]*b.price)}</b></div>)}<strong>Итого {money(total)}</strong><label>Электронная почта<input type="email" name="email" autoComplete="email" required maxLength={254} onChange={()=>key.current=""} placeholder="name@example.ru"/></label><p>Тестовое оформление без оплаты. Можно указать тестовую почту. Ссылки на PDF появятся на экране сразу после оформления.</p><a href="/#privacy" onClick={()=>P("")}>Политика конфиденциальности</a>{error&&<p role="alert">{error}</p>}<button disabled={busy} className="cta">{busy?"Отправляем…":"Получить пробные PDF"}</button><button type="button" disabled={busy} onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
  {panel==="Пробный заказ"&&<><Check size={42}/><p>Заказ № {code}. Оплата не взималась. Сохраните файлы на устройство.</p>{books.map((b,i)=>downloads[i]>0&&<a key={i} className="sample" href={b.pdf} download>Скачать «{b.name}» · PDF</a>)}<button className="cta" onClick={()=>P("")}>Готово</button></>}</div></dialog></main>
 }

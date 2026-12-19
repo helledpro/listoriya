@@ -189,7 +189,7 @@ main .logo.wordmark em{box-sizing:border-box;flex:none;width:39%;margin:0 0 0 3%
 .picture b[data-kind="Новинка"]{background:#419ee5}
 .goods article .fav{top:1.25cqw;right:1.25cqw;width:3.35cqw;height:3.35cqw}
 .goods .itemInfo{padding:1cqw .6cqw .4cqw;display:flex;flex:1;flex-direction:column;align-items:start;gap:.8em}
-.itemInfo>button{text-align:left;font-size:1.62cqw;font-weight:680;line-height:1.18;overflow-wrap:anywhere}
+.itemInfo>a{text-align:left;font-size:1.62cqw;font-weight:680;line-height:1.18;overflow-wrap:anywhere}
 .itemInfo small{font-size:clamp(12px,1.2cqw,16px);background:none;padding:0;color:#58615c}
 .itemInfo>div{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;gap:4px;flex-wrap:wrap}
 .itemInfo strong{font:680 2.15cqw Mont,sans-serif;color:inherit}
@@ -204,7 +204,7 @@ main .logo.wordmark em{box-sizing:border-box;flex:none;width:39%;margin:0 0 0 3%
  .shelf{grid-template-columns:21% minmax(0,1fr)}
  .goods:not(.asList){grid-template-columns:repeat(2,minmax(0,1fr))}
  .goods article{padding:9px;border-radius:20px}
- .itemInfo>button,.goods .itemInfo .add{font-size:16px}
+ .itemInfo>a,.goods .itemInfo .add{font-size:16px}
  .goods .itemInfo .add{padding:10px 15px}
  .itemInfo strong{font-size:21px}
  .goods article .fav{top:14px;right:14px;width:34px;height:34px}
@@ -226,7 +226,7 @@ main .logo.wordmark em{box-sizing:border-box;flex:none;width:39%;margin:0 0 0 3%
  .goods .picture{border-radius:14px}.goods .itemInfo{padding:12px 6px 5px}
  .goods.asList article{gap:8px}.goods.asList .itemInfo{padding:5px 0;gap:10px}
  .goods.asList .picture{width:34%;align-self:start;margin-top:4px}
- .goods.asList .itemInfo>button{padding-right:36px;font-size:14px}
+ .goods.asList .itemInfo>a{padding-right:36px;font-size:14px}
  .goods.asList .picture b,.goods.asList p{display:none}
  .goods.asList .add{font-size:13px;padding:8px}.goods.asList .add svg{display:none}
 }
@@ -293,3 +293,32 @@ main .traits li:first-child button{background:#e8f4cf;color:#314b20}
 main .traits li button:hover,main .traits li button:focus-visible{background:#d9edae;color:#173c1c}
 main .goods .itemInfo{min-width:0}
 @media(max-width:700px){main .traits li button{padding:5px 8px}main .goods.asList .traits{gap:4px}}
+
+.inside .item a{font-size:14px;justify-content:flex-start}
+.productPage{width:94%;max-width:1360px;margin:0 auto 65px;color:#213328;font:500 16px/1.5 Mont,sans-serif}
+.productPage .crumbs{font-size:14px;color:#525d54;margin:8px 0 16px}
+.productPage .crumbs a{font:inherit}
+.productLayout{display:grid;grid-template-columns:1.04fr 1fr;gap:5%;align-items:start}
+.gallery,.productCopy{min-width:0}
+.bigArt{border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#f3f6df,#fff3df);aspect-ratio:1.75}
+.bigArt img{width:100%;height:100%;object-fit:cover;display:block}
+.paperView{aspect-ratio:1.05;padding:4%}
+.paperView img{object-fit:contain;filter:drop-shadow(0 5px 8px #34342324)}
+.galleryTabs,.purchase,.fileInfo,.printNote{display:flex;align-items:center;gap:12px}
+.galleryTabs{margin-top:14px;justify-content:center}
+.galleryTabs button,.productPage .add{font:500 16px system-ui,sans-serif;padding:11px 20px;border-radius:32px;background:#f4f4f3}
+.galleryTabs button[aria-pressed=true]{background:#e2f2c3;color:#193e24}
+.productCopy h1{font-size:clamp(29px,3.2vw,49px);color:#163f25;letter-spacing:-.04em;font-weight:730;line-height:1.1;margin:0 0 16px;overflow-wrap:anywhere}
+.fileInfo,.printNote{font-size:14px;color:#556056}
+.productCopy p{margin:18px 0;white-space:pre-line;overflow-wrap:anywhere}
+.purchase{margin:24px 0 18px;padding-top:22px;border-top:1px solid #e5e9e1;flex-wrap:wrap}
+.purchase strong{font:700 clamp(25px,2.4vw,36px) Mont,sans-serif;margin-right:auto}
+.productPage .add{background:linear-gradient(115deg,#ccec89,#bddf72);color:#132d12;padding:14px 28px}
+.productPage .fav{border:1px solid #e4e6dc;width:48px;height:48px}
+.productPage .tryPdf,.productPage .returnLink{display:inline-flex;font:550 16px system-ui,sans-serif;color:#315d3c}
+.printNote{background:#fff6e3;border-radius:16px;padding:15px;margin:22px 0;align-items:flex-start}
+.printNote svg{flex:none}
+.productCopy summary{font-size:16px;font-weight:620}
+.productCopy details .traits{margin-top:14px}
+.productPage .returnLink{margin-top:20px}
+@media(max-width:800px){.productLayout{grid-template-columns:1fr;gap:24px}.productPage{width:96%;font-size:15px}.bigArt{border-radius:18px}.galleryTabs button{font-size:14px}.productPage .add{padding:12px 17px}.purchase{gap:7px}.productPage .crumbs{font-size:12px}.productPage .fav{width:42px;height:42px}}
