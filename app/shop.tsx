@@ -16,7 +16,11 @@ const notes=[
 ['Цветы и первые насекомые','Ягоды и подводный мир','Урожай и осенние изменения','Снеговики и новогодние игры']]
 const info=['О проекте','Доставка и оплата','Контакты']
 const fmt=(n:number)=>'PDF · '+n+(n%100>=11&&n%100<=14?' страниц':n%10===1?' страница':n%10>=2&&n%10<=4?' страницы':' страниц')+' · А4'
-const ageLabel=(b:Product)=>{if(!b.tags[0].length)return "";let values=b.tags[0];let end=values[values.length-1][2];return values[0][0]+'–'+end+(Number(end)<5?' года':' лет')}
+const shortSkills=['Логика','Математика','Внимание','Речь','Моторика','Пространственное мышление','Цвета и формы','Творчество','Окружающий мир','Подготовка к школе','Нейроигры']
+function visibleTraits(tags:string[][]){
+ const format=tags[4].find(t=>t!=='Развивающие задания')||tags[4][0]
+ return Array.from(new Set([...tags[0],...tags[1],...tags[3],format].filter(Boolean)))
+}
 export default function Shop({site}:{site:Site}){
  const {products:books,blocks:h}=site
  const empty:number[]=books.map(()=>0)
@@ -76,6 +80,10 @@ export default function Shop({site}:{site:Site}){
  const k=options.findIndex(g=>g.includes(active)),parent=groups.indexOf(k)
  const heading=primary>=0?h['title'+sectionIndex].replaceAll('\n',' '):active||'Каталог материалов'
  const description=primary>=0?h['caption'+sectionIndex].replaceAll('\n',' '):active===options[1][0]?'Задания, которые развивают сообразительность, внимание и умение рассуждать':(notes[k]?.[options[k]?.indexOf(active)]||'Игры и задания для занятий дома и в детском саду. Скачайте PDF и распечатайте на А4.')
+ function traits(b:Product,full=false){
+   const values=full?Array.from(new Set(b.tags.flat())):visibleTraits(b.tags)
+   return <ul className="traits" aria-label="Характеристики материала">{values.map(t=><li key={t}><button type="button" title={t} onClick={()=>go(t)}>{full?t:(shortSkills[options[1].indexOf(t)]||t)}</button></li>)}</ul>
+ }
  const norm=(x:string)=>x.toLowerCase().replaceAll('ё','е')
  const found=books.map((b,i)=>i).filter(i=>{let b=books[i];return (primary<0||b.tags[primary].length>0||(primary===8&&b.tags[5].includes("Детский сад")))&&options.every((group,k)=>!group.some(t=>chosen.includes(t))||b.tags[k].some(t=>chosen.includes(t)))&&norm([b.name,b.desc,...b.tags.flat()].join(' ')).includes(norm(query.trim()))})
  const enter=(j:number)=>go(sections[j])
@@ -133,8 +141,8 @@ export default function Shop({site}:{site:Site}){
  return <article key={b.id}>
  <button className="picture" onClick={()=>show(i)}><img className={original?'':'uploaded'} loading="lazy" src={original?'/catalog/'+b.id+'.webp':b.cover} alt={b.name}/>{badge&&<b data-kind={badge}>{badge}</b>}</button>
  {fav(i)}
- <div className="itemInfo"><button onClick={()=>show(i)}>{b.name}</button>{list&&<p>{b.desc}</p>}
- <small>{ageLabel(b)} · {fmt(b.pages)}</small>
+ <div className="itemInfo"><button onClick={()=>show(i)}>{b.name}</button>{traits(b)}{list&&<p>{b.desc}</p>}
+ <small>{fmt(b.pages)}</small>
  <div><strong>{money(b.price)}</strong>{buy(i)}</div></div></article>})}</div>
  {limit<found.length&&<button className="cta more" onClick={()=>more(limit+9)}>Показать ещё</button>}
  </div></div></div>
@@ -146,7 +154,7 @@ export default function Shop({site}:{site:Site}){
  <div className="toolbar"><div className="filters">{options[0].map(t=><button key={t} aria-pressed={chosen.includes(t)} onClick={()=>toggle(t)}>{t}</button>)}</div><label className="search"><Search size={20}/><input aria-label="Поиск по каталогу" type="search" value={query} onChange={e=>{Q(e.target.value);more(9)}} placeholder="Найти задание"/></label></div>
  {(chosen.length>0||query)&&<div className="tags"><b aria-live="polite">Найдено · {found.length}</b>{chosen.map(t=><button key={t} onClick={()=>toggle(t)}>{t}<X size={15}/></button>)}<button className="all" onClick={()=>go()}>Сбросить всё</button></div>}
  {!found.length&&<div className="nothing"><h3>{chosen.includes('Физическое пособие')?'Пока доступны только PDF':'Нет подходящих материалов'}</h3><p>Попробуйте убрать часть фильтров или изменить запрос.</p><button className="add" onClick={()=>go()}>Все материалы</button></div>}
- <div className="grid">{found.slice(0,limit).map(i=>{const b=books[i];return <article key={i}><button className="cover" onClick={()=>show(i)}><img loading="lazy" src={b.cover} alt={b.name}/></button>{fav(i)}<div className="row"><button className="title" onClick={()=>show(i)}>{b.name}</button></div><div className="tags">{[ageLabel(b),b.tags[1][0].split(' и ')[0],b.tags[3][0],b.tags[4][0]].filter(Boolean).map(t=><small key={t}>{t}</small>)}</div><div className="meta">{fmt(b.pages)}</div><div className="row"><strong>{money(b.price)}</strong>{buy(i)}</div></article>})}</div>
+ <div className="grid">{found.slice(0,limit).map(i=>{const b=books[i];return <article key={i}><button className="cover" onClick={()=>show(i)}><img loading="lazy" src={b.cover} alt={b.name}/></button>{fav(i)}<div className="row"><button className="title" onClick={()=>show(i)}>{b.name}</button></div>{traits(b)}<div className="meta">{fmt(b.pages)}</div><div className="row"><strong>{money(b.price)}</strong>{buy(i)}</div></article>})}</div>
  {limit<found.length&&<button className="cta more" onClick={()=>more(limit+8)}>Показать ещё {Math.min(8,found.length-limit)}</button>}</section>
  </>}
  {!help&&<section id="play"><h2>{h.guide}</h2><a className="sample" href={h.freePdf} download>Скачать пробный лист PDF</a>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
@@ -164,7 +172,7 @@ export default function Shop({site}:{site:Site}){
  {panel==="Контакты"&&<><p>По всем вопросам пишите в сообщения сообщества ВКонтакте.</p><Contacts/></>}
  
  {panel==="Доставка и оплата"&&<><p style={{whiteSpace:"pre-line"}}>{h.payment}</p><a className="cta" href={h.freePdf} download>Скачать пробный лист</a></>}
- {panel==="Набор"&&<><article><img src={book.cover} alt={book.name}/>{fav(index)}</article><p>{book.desc}</p>{book.sample&&<a className="sample" href={book.sample} target="_blank" rel="noopener">Открыть фрагмент PDF</a>}<p>{fmt(book.pages)} · {ageLabel(book)}</p><div className="tags">{book.tags.slice(1,8).flat().map(x=><button key={x} onClick={()=>go(x)}>{x}</button>)}</div><div className="row"><strong>{money(book.price)}</strong>{buy(index)}</div></>}
+ {panel==="Набор"&&<><article><img src={book.cover} alt={book.name}/>{fav(index)}</article>{traits(book,true)}<p>{book.desc}</p>{book.sample&&<a className="sample" href={book.sample} target="_blank" rel="noopener">Открыть фрагмент PDF</a>}<p>{fmt(book.pages)}</p><div className="row"><strong>{money(book.price)}</strong>{buy(index)}</div></>}
  {["Корзина","Избранное"].includes(panel)&&<>{books.map((b,i)=>(panel==="Корзина"?cart[i]>0:liked.includes(i))&&<div className="item" key={i}><button onClick={()=>show(i)}><img src={b.cover} alt={b.name}/></button><div><button onClick={()=>show(i)}>{b.name}</button><br/>{money(b.price)}</div>{panel==="Избранное"?fav(i):buy(i)}</div>)}
  {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
  {panel==="Оформление"&&<form onSubmit={submit}>{books.map((b,i)=>cart[i]>0&&<div className="row" key={i}>{b.name}<b>{money(cart[i]*b.price)}</b></div>)}<strong>Итого {money(total)}</strong><label>Электронная почта<input type="email" name="email" autoComplete="email" required maxLength={254} onChange={()=>key.current=""} placeholder="name@example.ru"/></label><p>Тестовое оформление без оплаты. Можно указать тестовую почту. Ссылки на PDF появятся на экране сразу после оформления.</p><a href="#privacy" onClick={()=>P("")}>Политика конфиденциальности</a>{error&&<p role="alert">{error}</p>}<button disabled={busy} className="cta">{busy?"Отправляем…":"Получить пробные PDF"}</button><button type="button" disabled={busy} onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
