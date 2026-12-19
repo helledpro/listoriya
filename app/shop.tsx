@@ -153,10 +153,10 @@ export default function Shop({site}:{site:Site}){
  {!help&&<section id="play"><h2>{h.guide}</h2><a className="sample" href={h.freePdf} download>Скачать пробный лист PDF</a>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
  <footer className="storeFoot"><div>{logo}{adminLink}</div>
  <div className="footCols">
- <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="#catalog">Наши материалы</a><button onClick={support}>Сотрудничество</button></div>
+ <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="#catalog">Наши материалы</a></div>
  <div><h3>Покупателям</h3><a href="#faq/order">Как купить</a><a href="#faq/payment">Оплата</a><a href="#faq/download">Скачивание</a><a href="#faq/print">Печать</a></div>
- <div><h3>Информация</h3><a href="#faq">Вопросы и ответы</a><a href="#delivery">Доставка и возврат</a><a href="#rules">Правила использования материалов</a><a href="#terms">Пользовательское соглашение</a><a href="#privacy">Политика конфиденциальности</a></div>
- <div><h3>Поддержка</h3><button onClick={support}>Контакты</button><a href="#faq/support">Помощь с заказом</a><a href="#faq/account">Личный кабинет</a><a href={h.freePdf} download>Пробный лист PDF</a></div>
+ <div><h3>Информация</h3><a href="#faq">Вопросы и ответы</a><a href="#rules">Правила использования материалов</a><a href="#terms">Пользовательское соглашение</a><a href="#privacy">Политика конфиденциальности</a></div>
+ <div><h3>Поддержка</h3><button onClick={support}>Контакты</button><a href="#faq/support">Помощь с заказом</a><a href="#faq/account">Личный кабинет</a></div>
  </div></footer><div className="credits">Иллюстрации <a href="https://github.com/jdecked/twemoji">Twemoji</a> © Twitter и соавторы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel==="Набор"?book.name:panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
  {panel==="Меню"&&<>{search}<a href="#" onClick={()=>P("")}>Главная</a>{nav}<a href="#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}

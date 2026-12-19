@@ -1,6 +1,6 @@
-import {ShoppingBag,CreditCard,Download,Printer,BookOpen,Package,UserRound,MessageCircle,ChevronDown,ArrowRight} from 'lucide-react'
+import {ShoppingBag,CreditCard,Download,Printer,BookOpen,UserRound,MessageCircle,ChevronDown,ArrowRight} from 'lucide-react'
 import {documents,topics} from './help-data'
-const icons=[ShoppingBag,CreditCard,Download,Printer,BookOpen,Package,UserRound,MessageCircle]
+const icons=[ShoppingBag,CreditCard,Download,Printer,BookOpen,UserRound,MessageCircle]
 export function Help({route,h,contact}:{route:string,h:Record<string,string>,contact:()=>void}){
  const [page,topic]=route.split('/')
  const current=Math.max(0,topics.findIndex(([id])=>id===topic))
@@ -20,7 +20,6 @@ export function Help({route,h,contact}:{route:string,h:Record<string,string>,con
  {items.map(([question],i)=><details key={i}><summary>{question}<ChevronDown size={20}/></summary><p>{h[id+'Answer'+i]}</p></details>)}
  {id==='print'&&<a href={h.freePdf} download>Скачать пробный лист PDF</a>}
  {id==='use'&&<a href="#rules">Правила использования материалов</a>}
- {id==='goods'&&<a href="#delivery">Доставка и возврат</a>}
  {id==='order'&&<a href="#catalog">Перейти в каталог <ArrowRight size={17}/></a>}
  </div></div></>}
  <div className="ask"><strong>Остались вопросы?</strong><button onClick={contact}>Написать нам <ArrowRight size={18}/></button></div>
