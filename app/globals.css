@@ -281,3 +281,7 @@ main #mega button {
 main #mega button.head{font-weight:600;letter-spacing:-.015em}
 main .tiles button span{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.015em}
 main .tiles button em{font-weight:400;letter-spacing:normal}
+
+.storeFoot .footCols a.vkChat,.inside a.vkChat,.helpPage .ask a.vkChat{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:28px;background:#e6f1ff;color:#075bb9;font:500 15px/1.35 system-ui,sans-serif;padding:10px 16px;text-decoration:none}
+.storeFoot .footCols a.vkChat:hover,.inside a.vkChat:hover,.helpPage .ask a.vkChat:hover{background:#d3e6ff}
+@media(max-width:480px){.storeFoot .footCols a.vkChat{padding:9px 10px;font-size:13px}}

@@ -1,7 +1,8 @@
+import {messages} from './contacts'
 import {ShoppingBag,CreditCard,Download,Printer,BookOpen,UserRound,MessageCircle,ChevronDown,ArrowRight} from 'lucide-react'
 import {documents,topics} from './help-data'
 const icons=[ShoppingBag,CreditCard,Download,Printer,BookOpen,UserRound,MessageCircle]
-export function Help({route,h,contact}:{route:string,h:Record<string,string>,contact:()=>void}){
+export function Help({route,h}:{route:string,h:Record<string,string>}){
  const [page,topic]=route.split('/')
  const current=Math.max(0,topics.findIndex(([id])=>id===topic))
  const [id,title,items]=topics[current]
@@ -22,6 +23,6 @@ export function Help({route,h,contact}:{route:string,h:Record<string,string>,con
  {id==='use'&&<a href="#rules">Правила использования материалов</a>}
  {id==='order'&&<a href="#catalog">Перейти в каталог <ArrowRight size={17}/></a>}
  </div></div></>}
- <div className="ask"><strong>Остались вопросы?</strong><button onClick={contact}>Написать нам <ArrowRight size={18}/></button></div>
+ <div className="ask"><strong>Остались вопросы?</strong><a className="vkChat" href={messages} target="_blank" rel="noopener noreferrer">Написать в ВК <ArrowRight size={18}/></a></div>
  </section>
 }

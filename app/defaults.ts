@@ -11,7 +11,6 @@ export const defaults:Record<string,string>={
   "catalog": "Материалы для печати",
   "guide": "Как заниматься",
   "freePdf": "/sample.pdf",
-  "contact": "Задайте вопрос о материалах",
   "title0": "По возрасту",
   "caption0": "Подберите задания\nпо возрасту ребёнка",
   "imageTile0": "",

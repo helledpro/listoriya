@@ -13,7 +13,7 @@ const blocks:[string,Record<string,string>][]=[
  ['Каталог',{catalog:'Заголовок над товарами'}],
  ...[0,1,2,4,5,3,6,7].map((i):[string,Record<string,string>]=>['Раздел · '+defaults['title'+i].replace('\n',' '),{['title'+i]:'Название', ['caption'+i]:'Подпись',['imageTile'+i]:'Иллюстрация · квадрат'}]),
  ['Как заниматься',{guide:'Заголовок',freePdf:'Бесплатный пробный лист',q0:'Первый шаг',a0:'Описание',q1:'Второй шаг',a1:'Описание',q2:'Третий шаг',a2:'Описание'}],
- ['Информация',{about:'О проекте',payment:'Доставка и оплата',contact:'Подсказка в форме обратной связи'}],
+ ['Информация',{about:'О проекте',payment:'Доставка и оплата'}],
  ['Документы',Object.fromEntries(Object.entries(documents).map(([id,[label]])=>[id,label]))],
  ...topics.map(([id,label,items]):[string,Record<string,string>]=>['Вопросы и ответы · '+label,Object.fromEntries(items.map(([question],i)=>[id+'Answer'+i,question]))])]
 export default function Admin(){
