@@ -24,7 +24,6 @@ function visibleTraits(tags:string[][]){
 export default function Shop({site,productId}:{site:Site,productId?:string}){
  const {products:books,blocks:h}=site
  const index=books.findIndex(b=>b.id===productId)
- const [sheet,setSheet]=useState(false)
  const empty:number[]=books.map(()=>0)
  const adminLink=site.owner?<a href="/admin">Управление сайтом</a>:null
 
@@ -125,9 +124,8 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <div className="crumbs"><a href="/" aria-label="Главная"><House size={18}/></a><ChevronRight/><a href="/#catalog">Каталог</a><ChevronRight/><span>{book.name}</span></div>
  <div className="productLayout">
  <div className="gallery">
- {/^base\d+$/.test(book.id)&&book.cover==='/'+book.id.slice(4)+'.webp'?<>
- <div className={sheet?'bigArt paperView':'bigArt'}><img src={sheet?book.cover:'/catalog/'+book.id+'.webp'} alt={book.name} fetchPriority="high"/></div>
- <div className="galleryTabs"><button aria-pressed={!sheet} onClick={()=>setSheet(false)}>Обложка</button><button aria-pressed={sheet} onClick={()=>setSheet(true)}>Первый лист</button></div></>:<div className="bigArt paperView"><img src={book.cover} alt={book.name}/></div>}
+ {/^base\d+$/.test(book.id)&&book.cover==='/'+book.id.slice(4)+'.webp'?
+ <div className="bigArt"><img src={'/catalog/'+book.id+'.webp'} alt={book.name} fetchPriority="high"/></div>:<div className="bigArt paperView"><img src={book.cover} alt={book.name}/></div>}
  </div>
  <div className="productCopy">
  <h1>{book.name}</h1>
@@ -135,7 +133,6 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <p>{book.desc}</p>
  {traits(book)}
  <div className="purchase"><strong>{money(book.price)}</strong>{buy(index)}{fav(index)}</div>
- {book.sample&&<a className="tryPdf" href={book.sample} target="_blank" rel="noopener"><FileText size={19}/>Открыть фрагмент PDF<ArrowRight size={17}/></a>}
  <div className="printNote"><Printer size={21}/><span>Электронный материал для печати на А4. Ссылки на пробные PDF появятся после оформления без оплаты.</span></div>
  <details><summary>Все характеристики<ChevronDown size={18}/></summary>{traits(book,true)}</details>
  </div></div>
