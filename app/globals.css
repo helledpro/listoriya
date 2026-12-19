@@ -322,3 +322,41 @@ main .goods .itemInfo{min-width:0}
 .productCopy details .traits{margin-top:14px}
 .productPage .returnLink{margin-top:20px}
 @media(max-width:800px){.productLayout{grid-template-columns:1fr;gap:24px}.productPage{width:96%;font-size:15px}.bigArt{border-radius:18px}.galleryTabs button{font-size:14px}.productPage .add{padding:12px 17px}.purchase{gap:7px}.productPage .crumbs{font-size:12px}.productPage .fav{width:42px;height:42px}}
+
+/* Section directories */
+main #mega{height:auto;row-gap:16px;margin-bottom:12px}
+main #mega button.seeAll,.collection .hubBar button{background:linear-gradient(115deg,#dbefaa,#ecf7d1);color:#204624;border-radius:32px;gap:10px;font:500 15px system-ui,sans-serif;justify-content:center;padding:11px 20px;width:auto;grid-column:1/-1;justify-self:center}
+.productPage .crumbs button{font:inherit;padding:0;color:inherit}
+.hubBanner{display:flex;position:relative;align-items:center;min-height:clamp(170px,17vw,265px);padding:3% 5%;border-radius:26px;overflow:hidden;color:#163f25;isolation:isolate}
+.hubBanner img{position:absolute;height:100%;width:40%;object-fit:contain;object-position:85% bottom;right:4%;bottom:0;mix-blend-mode:multiply;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.hubBanner>div{max-width:62%}
+.hubBanner h1{font:760 clamp(36px,4vw,68px)/1.07 Mont,sans-serif;letter-spacing:-.045em;color:inherit;margin:0}
+.hubBanner p{font-size:clamp(16px,1.55vw,24px);margin:.65em 0 0}
+.hubBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:30px 0 18px}
+.hub h2{font:730 clamp(23px,2.1vw,36px)/1.2 Mont,sans-serif;letter-spacing:-.035em;color:#173f25;margin:0}
+.branchGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px}
+.collection button.branch{display:flex;align-items:stretch;justify-content:start;flex-direction:column;text-align:left;border-radius:22px;border:1px solid #e6ebe2;background:#fff;padding:9px;gap:0;transition:.18s}
+.collection button.branch:hover{transform:translateY(-3px);box-shadow:0 10px 24px #204a2712;border-color:#bad58d}
+.branch img{display:block;width:100%;aspect-ratio:1.75;object-fit:cover;border-radius:15px}
+.branch>span{display:flex;flex-direction:column;flex:1;padding:14px 9px 7px;gap:7px}
+.branch strong{font-size:clamp(18px,1.36vw,22px);line-height:1.18;letter-spacing:-.025em;overflow-wrap:anywhere}
+.branch small{font-size:15px;line-height:1.36;color:#536154}
+.branch em{font:500 15px system-ui,sans-serif;color:#396431;display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
+.branch em svg{background:#e8f5cd;border-radius:50%;width:32px;height:32px;padding:7px}
+.featured{margin-top:42px}
+@media(max-width:720px){
+.hubBanner{min-height:148px;border-radius:20px;padding:22px 5%}
+.hubBanner h1{font-size:clamp(23px,6.2vw,34px);overflow-wrap:anywhere}
+.hubBanner p{font-size:14px}
+.hubBanner img{right:0;width:38%;object-position:right center}
+.branchGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.collection button.branch{padding:5px;border-radius:16px}
+.branch img{border-radius:12px}
+.branch>span{padding:10px 5px 5px}
+.branch strong{font-size:16px;hyphens:auto}
+.branch small,.branch em{font-size:13px}
+.branch em svg{width:24px;height:24px;padding:4px}
+.hubBar{margin:22px 0 14px}
+.collection .hubBar button{font-size:14px;padding:9px 14px}
+}
+@media(max-width:355px){.branchGrid{grid-template-columns:1fr}}
