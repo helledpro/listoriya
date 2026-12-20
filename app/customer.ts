@@ -5,7 +5,7 @@ import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 export const hash=(s:string)=>createHash('sha256').update(s).digest('hex')
 export const random=()=>randomBytes(24).toString('hex')
 export const userKey=(email:string)=>'listoriya/customers/'+hash(email)+'.json'
-export type Customer={email:string,id:string,salt:string,digest:string,recovery:string,version:string}
+export type Customer={verified?:boolean,favorites?:string[],email:string,id:string,salt:string,digest:string,recovery:string,version:string}
 type Session={email:string,version:string,until:number}
 export async function read<T>(path:string){
  const obj=await get(path,{access:'private',useCache:false})
@@ -41,3 +41,14 @@ export async function signin({email,version}:Customer){
  ;(await cookies()).set(name,token,{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge})
 }
 export const orderPrefix=(id:string)=>'listoriya/purchases/'+id+'/'
+
+export function validMail(address:string){
+ return address.length<=254&&/^[a-z0-9._%+~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(address)
+}
+export async function throttle(identity:string,limit:number,seconds:number){
+ const key='listoriya/limits/'+hash(identity+'|'+Math.floor(Date.now()/1000/seconds))+'.json'
+ const prev=await read<number>(key)
+ if(prev&&prev.data>=limit)return true
+ try{await write(key,(prev?.data||0)+1,prev?.etag,1);return false}catch{return true}
+}
+export const client=(req:Request)=>req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-forwarded-for')||'unknown'

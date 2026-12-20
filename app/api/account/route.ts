@@ -1,64 +1,90 @@
-import {list} from '@vercel/blob'
 import {answer,readSite} from '../../store'
-import {current,read,write,userKey,orderPrefix,signin,signout,random,derive,hash,equal,type Customer} from '../../customer'
-import type {Order,PaymentResult} from '../../payment'
+import {current,read,write,userKey,signin,signout,random,derive,hash,equal,type Customer,client,throttle,validMail} from '../../customer'
+import {ready,sendLink,ticketKey,type Ticket} from '../../mail'
+import {historyFor,notify,prefix} from '../../purchases'
 
-const unavailable=()=>answer({error:'Не удалось связаться с хранилищем. Попробуйте ещё раз.'},503)
+const unavailable=()=>answer({error:'Не удалось выполнить запрос. Повторите попытку.'},503)
+const invalid=()=>answer({error:'Проверьте почту и пароль или код восстановления.'},401)
+const expired=()=>answer({error:'Ссылка уже использована или устарела. Запросите новую.'},400)
+const limit=()=>answer({error:'Слишком много попыток. Попробуйте позже.'},429)
+const ok=()=>answer({ok:true})
 export async function GET(req:Request){
  try{
   const user=await current()
-  if(!user)return answer({email:null})
-  if(!new URL(req.url).searchParams.has('orders'))return answer({email:user.email})
+  if(!user)return answer({email:null,mail:ready})
+  const base={email:user.email,mail:ready,verified:!!user.verified,favorites:user.favorites||[]}
+  if(!new URL(req.url).searchParams.has('orders'))return answer(base)
   const {products}=await readSite()
-  const orders=[]
-  let cursor:string|undefined
-  do{
-   const page=await list({prefix:orderPrefix(user.id),limit:12,cursor})
-   const batch=await Promise.all(page.blobs.map(async blob=>{
-    const row=(await read<{createdAt:string,data:{order:Order,payment:PaymentResult}}>(blob.pathname))?.data
-    if(!row)return null
-    const {order,payment}=row.data
-    if(order.email!==user.email)return null
-    const items=order.items.map(({id,name,price})=>{
-     const b=products.find(p=>p.id===id)
-     return {id,name,price,cover:b?.cover,url:price===0&&b?.price===0?b.pdf:null}
-    })
-    return {id:order.id,date:row.createdAt,total:order.total,status:payment.status,items}
-   }))
-   orders.push(...batch.filter(o=>o!==null))
-   cursor=page.hasMore?page.cursor:undefined
-  }while(cursor)
-  return answer({email:user.email,orders:orders.sort((a,b)=>b.date.localeCompare(a.date))})
+  return answer({...base,orders:await historyFor(user,products),saved:products.filter(b=>base.favorites.includes(b.id)).map(({id,name,cover,price})=>({id,name,cover,price}))})
  }catch{return unavailable()}
 }
-async function limited(req:Request){
- const ip=req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-forwarded-for')||'unknown'
- const key='listoriya/attempts/'+hash(ip+'|'+Math.floor(Date.now()/600000))+'.json'
- const prev=await read<number>(key)
- if(prev&&prev.data>=24)return true
- try{await write(key,(prev?.data||0)+1,prev?.etag,1);return false}catch{return true}
-}
+const passwordOk=(s:unknown):s is string=>typeof s==='string'&&s.length>=10&&s.length<=128
+type AccountRow=Customer&{deleted?:boolean}
 export async function POST(req:Request){
  if(req.headers.get('x-listoriya-account')!=='1'||!req.headers.get('content-type')?.startsWith('application/json'))return answer({},403)
  try{
   const body=await req.json().catch(()=>null)
-  if(body?.action==='logout'){await signout();return answer({ok:true})}
-  const {action,password,code}=body||{}
-  const email=typeof body?.email==='string'?body.email.trim().toLowerCase():''
-  if(!['register','login','reset'].includes(action)||!/^\S+@[^@\s]+\.[^@\s]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<10||password.length>128)return answer({error:'Проверьте почту и пароль. Нужно от 10 до 128 символов.'},400)
-  if(await limited(req))return answer({error:'Слишком много попыток. Попробуйте через 10 минут.'},429)
-  const key=userKey(email),row=await read<Customer>(key),user=row?.data
-  const invalid=()=>answer({error:'Проверьте почту и '+(action==='reset'?'код восстановления.':'пароль.')},401)
-  if(action==='login'){
+  const {action,password,code,token}=body||{}
+  if(action==='logout'){await signout();return ok()}
+  const savedAction=['change','delete','verify','favorite','resend'].includes(action)
+  if(await throttle((action==='favorite'?'fav':'auth')+client(req),action==='favorite'?150:32,600))return limit()
+  const session=savedAction?await current():null
+  if(savedAction&&!session)return answer({error:'Войдите в кабинет заново.'},401)
+  let email=session?.email||(typeof body?.email==='string'?body.email.trim().toLowerCase():'')
+  let ticket:Ticket|undefined
+  if(action==='finish'){
+   if(typeof token!=='string'||!/^[a-f0-9]{48}$/.test(token))return expired()
+   ticket=(await read<Ticket>(ticketKey(token)))?.data
+   if(!ticket||ticket.expires<=Date.now())return expired()
+   email=ticket.email
+  }
+  if(!validMail(email))return answer({error:'Проверьте адрес электронной почты.'},400)
+  const key=userKey(email),row=await read<AccountRow>(key)
+  const user=row?.data.deleted?undefined:row?.data
+  if(session&&session.version!==user?.version)return invalid()
+  if(ticket&&ticket.version!==(row?.data.version||''))return expired()
+  if(action==='favorite'&&user){
+   if(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id)||typeof body.on!=='boolean')return invalid()
+   const ids=new Set(user.favorites||[])
+   if(body.on)ids.add(body.id);else ids.delete(body.id)
+   if(ids.size>500)return answer({error:'В избранном уже 500 материалов.'},400)
+   const favorites=Array.from(ids)
+   await write(key,{...user,favorites},row?.etag)
+   return answer({favorites})
+  }
+  if(action==='resend'&&user){
+   if(!ready||typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id)||(body.guest&&!user.verified))return invalid()
+   if(await throttle('resend'+email,4,3600))return limit()
+   const status=await notify(prefix(email,body.guest?undefined:user.id)+body.id+'.json',true)
+   return status==='sent'?ok():unavailable()
+  }
+  if(action==='verify'||action==='forgot'||(action==='register'&&ready)){
+   if(!ready)return answer({error:'Отправка писем пока не подключена.'},503)
+   if((action==='verify'&&user)||(action==='forgot'&&user)||(action==='register'&&!user)){
+    await sendLink(email,action==='forgot'?'reset':action==='verify'?'verify':'register',row?.data.version||'')
+   }else if(action==='register'&&user&&!user.verified){
+    await sendLink(email,'verify',user.version)
+   }
+   return answer({sent:true})
+  }
+  if(!passwordOk(password))return answer({error:'Пароль должен содержать от 10 до 128 символов.'},400)
+  if(action==='login'||action==='delete'||action==='change'){
    const digest=await derive(password,user?.salt||random())
    if(!user||!equal(user.digest,digest))return invalid()
-   await signin(user)
-   return answer({email})
-  }
-  if(action==='reset'&&(!user||typeof code!=='string'||!equal(user.recovery,hash(code.trim()))))return invalid()
-  if(action==='register'&&user)return answer({error:'Не удалось создать кабинет. Попробуйте войти или восстановить пароль.'},409)
+   if(action==='login'){await signin(user);return ok()}
+   if(action==='delete'){
+    await write(key,{deleted:true,version:random()},row?.etag)
+    await signout()
+    return ok()
+   }
+   if(!passwordOk(body.next)||body.next===password)return answer({error:'Укажите другой пароль длиной от 10 до 128 символов.'},400)
+  }else if(action==='reset'){
+   if(!user||typeof code!=='string'||!equal(user.recovery,hash(code.trim())))return invalid()
+  }else if(action==='register'){
+   if(user)return answer({error:'Попробуйте войти или восстановить пароль.'},409)
+  }else if(action!=='finish'||!ticket)return invalid()
   const salt=random(),recovery=random().slice(0,32)
-  const account:Customer={id:user?.id||random(),email,salt,digest:await derive(password,salt),version:random(),recovery:hash(recovery)}
+  const account:Customer={id:user?.id||random(),email,salt,digest:await derive(action==='change'?body.next:password,salt),version:random(),recovery:hash(recovery),verified:!!ticket||!!user?.verified,favorites:user?.favorites||[]}
   await write(key,account,row?.etag)
   await signin(account)
   return answer({email,recovery})

@@ -32,6 +32,8 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  const [cart,C]=useState(empty),[liked,L]=useState<number[]>([]),[chosen,set]=useState<string[]>([]),[query,Q]=useState(""),[limit,more]=useState(8),[panel,P]=useState(""),[busy,B]=useState(false),[error,E]=useState(""),[code,K]=useState("")
  const [downloads,D]=useState<{name:string,url:string|null}[]>([])
  const [email,setEmail]=useState(''),[amount,setAmount]=useState(0)
+ const [sending,setSending]=useState(false),[delivery,setDelivery]=useState(''),[mailEnabled,setMail]=useState(false)
+ const localLikes=useRef<number[]>([])
  const [buyer,identify]=useState<string|null|undefined>(undefined)
  useEffect(()=>{
   let alive=true
@@ -41,6 +43,9 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
     const user=await r.json()
     if(!alive)return
     identify(user.email)
+    setMail(user.mail)
+    if(user.email)L(books.flatMap((b,i)=>user.favorites?.includes(b.id)?[i]:[]))
+    else L(localLikes.current)
     setEmail(user.email||'')
     if(location.search==='?checkout=1'){
      history.replaceState(history.state,'',location.pathname)
@@ -58,13 +63,14 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  useEffect(()=>{function sync(){try{const saved=JSON.parse(localStorage.listoriaPDF||'{}')
  const ids:string[]=saved.ids||Array.from({length:22},(_,i)=>'base'+i)
  C(books.map(b=>saved.cart?.[ids.indexOf(b.id)]===1?1:0))
- L(books.flatMap((b,i)=>saved.liked?.includes(ids.indexOf(b.id))?[i]:[]))
+ localLikes.current=books.flatMap((b,i)=>saved.liked?.includes(ids.indexOf(b.id))?[i]:[])
+ if(!buyer)L(localLikes.current)
  }catch{}}
  sync();window.addEventListener('pageshow',sync);window.addEventListener('storage',sync)
  return ()=>{window.removeEventListener('pageshow',sync);window.removeEventListener('storage',sync)}
- },[books])
+ },[books,buyer])
  useEffect(()=>{if(panel){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}else dialog.current?.close();document.body.style.overflow=panel?'hidden':'';return ()=>{document.body.style.overflow=''}},[panel])
- function save(c=cart,l=liked){C(c);L(l);try{localStorage.listoriaPDF=JSON.stringify({cart:c,liked:l,ids:books.map(b=>b.id)})}catch{}}
+ function save(c=cart,l=liked){C(c);L(l);try{localStorage.listoriaPDF=JSON.stringify({cart:c,liked:buyer?localLikes.current:l,ids:books.map(b=>b.id)})}catch{}}
  function change(i:number,d:number){key.current="";save(cart.map((q,j)=>j===i?Math.min(1,Math.max(0,q+d)):q))}
  const total=books.reduce((s,b,i)=>s+b.price*cart[i],0),count=cart.reduce((a,b)=>a+b,0),book=books[index]
  function remember(){if(!productId&&!help)history.replaceState({...history.state,listoriaView:{hash:location.hash,category,chosen,query,limit,sort,list,unfold,y:window.scrollY}},'')}
@@ -74,7 +80,19 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
    remember()
   }}
  }
- function fav(i:number){let on=liked.includes(i);return <button className="circle fav" aria-label={on?"Убрать из избранного":"В избранное"} aria-pressed={on} onClick={()=>save(cart,on?liked.filter(j=>j!==i):[...liked,i])}><Heart size={21} fill={on?'#fb633b':'none'} color={on?'#fb633b':'currentColor'}/></button>}
+ async function toggleFav(i:number,on:boolean){
+  if(!buyer){save(cart,on?liked.filter(j=>j!==i):[...liked,i]);return}
+  if(sending)return
+  setSending(true)
+  try{
+   const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json','x-listoriya-account':'1'},body:JSON.stringify({action:'favorite',id:books[i].id,on:!on})})
+   if(!r.ok)throw Error()
+   const {favorites}=await r.json()
+   L(books.flatMap((b,n)=>favorites.includes(b.id)?[n]:[]))
+  }catch{window.alert('Не удалось обновить избранное. Обновите страницу и повторите попытку.')}
+  finally{setSending(false)}
+ }
+ function fav(i:number){let on=liked.includes(i);return <button className="circle fav" aria-label={on?"Убрать из избранного":"В избранное"} aria-pressed={on} disabled={sending||buyer===undefined} onClick={()=>toggleFav(i,on)}><Heart size={21} fill={on?'#fb633b':'none'} color={on?'#fb633b':'currentColor'}/></button>}
  function buy(i:number){return cart[i]?(panel==="Корзина"?<button aria-label="Убрать из корзины" onClick={()=>change(i,-1)}><X size={20}/></button>:<button className="add" onClick={()=>P("Корзина")}>В корзине</button>):<button className="add" onClick={()=>change(i,1)}>{category!==null&&<ShoppingCart size={21}/>}В корзину</button>}
  const toggle=(t:string)=>{set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t]);more(9)}
  const [help,helpSet]=useState('')
@@ -183,6 +201,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
   try{
    key.current ||= crypto.randomUUID()
    const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:!!buyer,email:email.trim(),confirm:true,id:key.current,cart,ids:books.map(b=>b.id),total})})
+   if(r.status===429)return E("Слишком много попыток. Повторите позже.")
    if(r.status===401)return E("Вход в кабинет изменился. Обновите страницу и проверьте заказ.")
    if(r.status===409)return E("Состав или стоимость заказа изменились. Обновите страницу и проверьте корзину.")
    if(r.status===400)return E("Вернитесь к оформлению и проверьте почту и состав заказа.")
@@ -190,7 +209,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
    const result=await r.json()
    if(result.status==='pending'&&result.confirmationUrl){location.assign(result.confirmationUrl);return}
    if(result.status!=='simulated'||result.id!==key.current||!Array.isArray(result.files))throw Error()
-   K(result.id.slice(0,8).toUpperCase());D(result.files);setAmount(result.total)
+   setDelivery(result.mail);K(result.id.slice(0,8).toUpperCase());D(result.files);setAmount(result.total)
    save(empty);key.current="";setEmail(buyer||"");P("Заказ оформлен")
   }catch{E("Не удалось оформить заказ. Корзина сохранена. Попробуйте ещё раз.")}
   finally{B(false)}
@@ -292,7 +311,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="/#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление заказа")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
  {panel==="Оформление заказа"&&<form className="payFlow" onSubmit={e=>{e.preventDefault();E("");P("Оплата")}}>
  <div className="bill">{books.map((b,i)=>cart[i]>0&&<div key={b.id}>{b.name}<b>{money(b.price)}</b></div>)}<div><strong>Итого</strong><strong>{money(total)}</strong></div></div>
- {buyer?<p>Заказ сохранится в разделе «Мои покупки».<br/><b>{buyer}</b></p>:<><a className="cta" href="/account?checkout=1">Войти или зарегистрироваться</a><p>Войдите, чтобы сохранить заказ в кабинете. Можно продолжить как гость без сохранения в истории.</p><label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label></>}
+ {buyer?<p>Заказ сохранится в разделе «Мои покупки».<br/><b>{buyer}</b></p>:<><a className="cta" href="/account?checkout=1">Войти или зарегистрироваться</a><p>Войдите, чтобы сохранить заказ в кабинете. {mailEnabled?'Гостевой заказ можно найти в кабинете после подтверждения почты.':'Можно оформить заказ без входа. Для истории покупок войдите заранее.'}</p><label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label></>}
  <a href="/#privacy" target="_blank" rel="noopener">Политика конфиденциальности</a>
  <button className="cta" disabled={!count}>Перейти к оплате <ArrowRight size={18}/></button><button type="button" onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
  {panel==="Оплата"&&<div className="payFlow">
@@ -304,7 +323,9 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <button disabled={busy} onClick={()=>{E("");P("Оформление заказа")}}>Изменить заказ</button></div>}
  {panel==="Заказ оформлен"&&<div className="payFlow">
  <div className="paySummary" role="status"><Check size={30}/><strong>Заказ № {code}</strong><span>Сумма заказа · {money(amount)}</span><small>Деньги не списаны</small></div>
- {buyer?<a className="cta" href="/account">Мои покупки</a>:downloads.some(f=>f.url)&&<p>Сохраните PDF на устройство до закрытия окна.</p>}
+ {delivery==='sent'&&<p>Письмо с заказом отправлено. Ссылки на доступные PDF действуют 24 часа.</p>}
+ {delivery==='failed'&&<p>Заказ сохранён, но письмо отправить не удалось. Сохраните номер заказа и обратитесь в поддержку.</p>}
+ {buyer?<a className="cta" href="/account#orders">Мои покупки</a>:downloads.some(f=>f.url)&&<p>Сохраните PDF на устройство до закрытия окна.</p>}
  {downloads.map((f,i)=>f.url?<a className="sample" key={i} href={f.url} download>Скачать «{f.name}» · PDF</a>:<p key={i}>«{f.name}» — файл доступен только после реальной оплаты.</p>)}
  <button className="cta" onClick={()=>P("")}>Готово</button></div>}</div></dialog></main>
 }
