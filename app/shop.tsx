@@ -146,7 +146,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
    return <div className="hubBanner" style={{background:'linear-gradient(112deg,#fffaf1,'+colors[i]+')'}}><div><h1>{heading}</h1><p>{prompts[i]}</p></div><img src={h['imageTile'+i]||'/tile'+i+'.webp'} alt=""/></div>
  }
  const find=(e:React.FormEvent)=>{e.preventDefault();go("",query.trim())}
- const search=<form className="topfind" role="search" onSubmit={find}><button aria-label="Найти"><Search size={20}/></button><input type="search" aria-label="Поиск материалов" placeholder="Поиск..." value={query} onChange={e=>{Q(e.target.value);more(9)}}/></form>
+ const search=books.length>0&&<form className="topfind" role="search" onSubmit={find}><button aria-label="Найти"><Search size={20}/></button><input type="search" aria-label="Поиск материалов" placeholder="Поиск..." value={query} onChange={e=>{Q(e.target.value);more(9)}}/></form>
  function productCard(i:number){
  const b=books[i],badges=b.tags[9],badge=badges.includes('Акции')?'Акция':badges.includes('Хиты продаж')?'Хит':badges.includes('Новинки')?'Новинка':''
  const original=/^base\d+$/.test(b.id)&&b.cover==='/'+b.id.slice(4)+'.webp'
@@ -173,7 +173,12 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
   }catch{E("Не удалось оформить заказ. Корзина сохранена. Попробуйте ещё раз.")}
   finally{B(false)}
  }
- return <main><header>{logo}<nav><button className="catalogBtn" aria-controls="mega" aria-expanded={expanded} onClick={()=>expand(!expanded)}><LayoutGrid size={21}/>Каталог<ChevronDown size={16}/></button>{options[9].map((t,j)=>has(9,j)&&<button key={t} onClick={()=>go(t)}>{t}</button>)}<button onClick={()=>P("О проекте")}>О проекте</button></nav>
+ const emptyCatalog=<section className="nothing" style={{margin:'32px auto',padding:'32px 18px',maxWidth:720,textAlign:'center',borderRadius:24,background:'linear-gradient(115deg,#f3f9e6,#fff8eb)'}}>
+ <h2 style={{color:'#204627',margin:'0 0 10px'}}>Готовим материалы для занятий</h2>
+ <p>Скоро здесь появятся игры и задания для печати.</p>
+ {site.owner&&<a className="cta" href="/admin">Добавить материал</a>}
+ </section>
+ return <main><header>{logo}<nav><button className="catalogBtn" aria-controls="mega" aria-expanded={expanded} onClick={()=>books.length?expand(!expanded):go()}><LayoutGrid size={21}/>Каталог{books.length>0&&<ChevronDown size={16}/>}</button>{options[9].map((t,j)=>has(9,j)&&<button key={t} onClick={()=>go(t)}>{t}</button>)}<button onClick={()=>P("О проекте")}>О проекте</button></nav>
  <div className="actions">{search}<button aria-label="Избранное" onClick={()=>P("Избранное")}><Heart fill={liked.length?"#ed8569":"none"}/></button><button className="basket" aria-label={"Корзина "+count} onClick={()=>P("Корзина")}><ShoppingCart size={25}/>{count>0&&<b>{count}</b>}</button><button className="mobile" aria-label="Меню" onClick={()=>P("Меню")}><Menu/></button></div></header>
  {expanded&&<div id="mega">{order.map(i=><div key={i}><button className="head" onClick={()=>enter(i)}><img alt="" src={'/icons/'+icons[i]+'.svg'}/>{h["title"+i].replaceAll("\n"," ")}</button>{links[i].map(j=>{const t=options[groups[i]][j];return <button key={j} onClick={()=>go(t)}>{(i===4||i===5)&&<img className="mini" alt="" src={"/icons/"+(i===4?["1f337","2600","1f342","2744"]:["1f384","1f380","2b50","1f514","1f338","1f680"])[j]+".svg"}/>}{i===1?short[j]:i===3&&j===0?'Игры на липучках':i===6&&j===3?'Материалы для занятий':i===7&&j===10?'Тематические наборы':t}</button>})}{i!==7&&links[i].length<available[groups[i]].filter(a=>a.length).length&&<button className="view" onClick={()=>enter(i)}>Показать все<ChevronRight size={13}/></button>}</div>)}<button className="seeAll" onClick={()=>go()}>Все материалы <ArrowRight size={17}/></button></div>}
  {book?<section className="productPage">
@@ -193,7 +198,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <details><summary>Все характеристики<ChevronDown size={18}/></summary>{traits(book,true)}</details>
  </div></div>
  <a className="returnLink" href={backLink} onClick={backToShelf}>Вернуться к материалам</a>
- </section>:help?<Help route={help} h={h}/>:category!==null?( <div className="collection">
+ </section>:help?<Help route={help} h={h}/>:category!==null&&!books.length?<div className="collection"><div className="crumbs"><a href="/">Главная</a><ChevronRight/>Каталог</div>{emptyCatalog}</div>:category!==null?( <div className="collection">
  <div className="crumbs"><a href="/" aria-label="Главная"><House size={20}/></a><button onClick={()=>go()}>Каталог</button>{parent>=0&&<><ChevronRight/><button onClick={()=>enter(parent)}>{sections[parent]}</button></>}{(active||primary>=0)&&<><ChevronRight/><span>{heading}</span></>}</div>
  {primary>=0?<div className="hub">
  {banner(sectionIndex)}
@@ -238,13 +243,13 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
 ):<>
  <section className={"hero"+(h.imageHero?" customhero":"")}><img fetchPriority="high" className="scene" src={h.imageHero||"/hero.webp"} alt="Девочка и лисёнок на солнечной поляне"/><div className="intro"><h1><span>{h.headline}</span><br/>{h.second}</h1><p>{h.motto}</p><button className="cta" onClick={()=>go()}>{h.button}<ChevronRight size={19}/></button></div>
  <div className="cloud">Для детей<br/>от 1 до 7 лет<Heart fill="#f3a448" stroke="none"/></div></section>
- <section id="sections" aria-label="Разделы каталога"><div className="tiles">{order.map(i=><button key={i} onClick={()=>enter(i)}><span style={{whiteSpace:"pre-line"}}>{h["title"+i]}<em>{h["caption"+i]}</em></span><img className="tileArt" alt="" src={h['imageTile'+i]||'/tile'+i+'.webp'}/><i><ChevronRight size={19}/></i></button>)}</div></section>
+ {!books.length?emptyCatalog:<><section id="sections" aria-label="Разделы каталога"><div className="tiles">{order.map(i=><button key={i} onClick={()=>enter(i)}><span style={{whiteSpace:"pre-line"}}>{h["title"+i]}<em>{h["caption"+i]}</em></span><img className="tileArt" alt="" src={h['imageTile'+i]||'/tile'+i+'.webp'}/><i><ChevronRight size={19}/></i></button>)}</div></section>
  <section id="books"><div className="row"><h2>{h.catalog}</h2><button className="bag" onClick={()=>P('Фильтры')}><SlidersHorizontal size={19}/>Фильтры{chosen.length>0&&<b>{chosen.length}</b>}</button></div>
  <div className="toolbar"><div className="filters">{options[0].map((t,j)=>has(0,j)&&<button key={t} aria-pressed={chosen.includes(t)} onClick={()=>toggle(t)}>{t}</button>)}</div><label className="search"><Search size={20}/><input aria-label="Поиск по каталогу" type="search" value={query} onChange={e=>{Q(e.target.value);more(9)}} placeholder="Найти задание"/></label></div>
  {(chosen.length>0||query)&&<div className="tags"><b aria-live="polite">Найдено · {found.length}</b>{chosen.map(t=><button key={t} onClick={()=>toggle(t)}>{t}<X size={15}/></button>)}<button className="all" onClick={()=>go()}>Сбросить всё</button></div>}
  {!found.length&&<div className="nothing"><h3>{chosen.includes('Физическое пособие')?'Пока доступны только PDF':'Нет подходящих материалов'}</h3><p>Попробуйте убрать часть фильтров или изменить запрос.</p><button className="add" onClick={()=>go()}>Все материалы</button></div>}
  <div className="grid">{found.slice(0,limit).map(i=>{const b=books[i];return <article key={i}><a className="cover" {...linkFor(i)}><img loading="lazy" src={b.cover} alt={b.name}/></a>{fav(i)}<div className="row"><a className="title" {...linkFor(i)}>{b.name}</a></div>{traits(b)}<div className="meta">{fmt(b.pages)}</div><div className="row"><strong>{money(b.price)}</strong>{buy(i)}</div></article>})}</div>
- {limit<found.length&&<button className="cta more" onClick={()=>more(limit+8)}>Показать ещё {Math.min(8,found.length-limit)}</button>}</section>
+ {limit<found.length&&<button className="cta more" onClick={()=>more(limit+8)}>Показать ещё {Math.min(8,found.length-limit)}</button>}</section></>}
  </>}
  {!help&&!productId&&<section id="play"><h2>{h.guide}</h2>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
  <footer className="storeFoot"><div>{logo}{adminLink}</div>
