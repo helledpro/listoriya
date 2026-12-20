@@ -41,7 +41,6 @@ export async function POST(req:Request){
   const {name,desc,price,pages,state,cover,pdf,sample,tags}=body
   if(typeof name!=='string'||!name.trim()||name.length>120||typeof desc!=='string'||desc.length>5000||!['live','draft','deleted'].includes(state)||!Number.isInteger(price)||price<0||price>999999||!Number.isInteger(pages)||pages<1||pages>9999)return bad('Проверьте название, цену и число страниц')
   if(!Array.isArray(tags)||tags.length!==options.length||!options.every((g,i)=>Array.isArray(tags[i])&&tags[i].every((v:string)=>g.includes(v))))return bad('Проверьте категории')
-  if(state==='live'&&price>0&&base&&pdf===base.pdf)return bad('Для платного материала загрузите отдельный закрытый PDF.')
   if(state==='live'&&(!cover||!pdf||!desc.trim()||[0,1,4].some(i=>!tags[i].length)))return bad('Для публикации нужны обложка, PDF, описание, возраст, направление и формат')
   if(!(await valid(cover,'cover',base?.cover)&&await valid(pdf,'pdf',base?.pdf)&&await valid(sample,'sample',base?.sample)))return bad('Загрузите файлы заново')
   data={name:name.trim(),desc,price,pages,state,cover,pdf,sample,tags:options.map((g,i)=>i===6?[g[0]]:g.filter(t=>tags[i].includes(t)))}

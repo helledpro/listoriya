@@ -1,7 +1,7 @@
 import {get,put} from '@vercel/blob'
 import {cookies} from 'next/headers'
 import {validKey} from './auth'
-import {originals,type Product,type Site} from './content'
+import {type Product,type Site} from './content'
 import {defaults} from './defaults'
 export const answer=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 export async function owner(_req?:Request){
@@ -41,7 +41,6 @@ export async function readSite(admin=false):Promise<Site>{
   if(!/^(about|payment|a0|terms|delivery|privacy|[a-z]+Answer\d+)$/.test(k))continue
   if(/пробн(ый|ые|ое|ого|ым|ом)|тестовом режиме|открыть первый лист|откройте фрагмент|списаний всё равно|тестовую почту/i.test(blocks[k]))blocks[k]=defaults[k]
  }
- for(const demo of originals)if(!map.has(demo.id))map.set(demo.id,demo)
- const products=Array.from(map.values()).filter(b=>!b.id.startsWith('base')&&(admin||b.state==='live'))
+ const products=Array.from(map.values()).filter(b=>!b.id.startsWith('base')&&!['demo-5','demo-4','demo-12'].includes(b.id)&&(admin||b.state==='live'))
  return {products,blocks,rev,owner:admin}
 }
