@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useState,useRef} from "react"
-import {ArrowLeft,FileText,Printer,House,ArrowUpDown,List,ArrowRight,Heart,ShoppingCart,LayoutGrid,ChevronRight,Search,SlidersHorizontal,X,Menu,ChevronDown,Check} from "lucide-react"
+import {UserRound,ArrowLeft,FileText,Printer,House,ArrowUpDown,List,ArrowRight,Heart,ShoppingCart,LayoutGrid,ChevronRight,Search,SlidersHorizontal,X,Menu,ChevronDown,Check} from "lucide-react"
 import type {Site,Product} from "./content"
 import {Contacts} from './contacts'
 import {Help} from './help'
@@ -32,6 +32,27 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  const [cart,C]=useState(empty),[liked,L]=useState<number[]>([]),[chosen,set]=useState<string[]>([]),[query,Q]=useState(""),[limit,more]=useState(8),[panel,P]=useState(""),[busy,B]=useState(false),[error,E]=useState(""),[code,K]=useState("")
  const [downloads,D]=useState<{name:string,url:string|null}[]>([])
  const [email,setEmail]=useState(''),[amount,setAmount]=useState(0)
+ const [buyer,identify]=useState<string|null|undefined>(undefined)
+ useEffect(()=>{
+  let alive=true
+  function sync(){
+   fetch('/api/account',{cache:'no-store'}).then(async r=>{
+    if(!r.ok)throw Error()
+    const user=await r.json()
+    if(!alive)return
+    identify(user.email)
+    setEmail(user.email||'')
+    if(location.search==='?checkout=1'){
+     history.replaceState(history.state,'',location.pathname)
+     P('Корзина')
+    }
+   }).catch(()=>{if(alive)identify(undefined)})
+  }
+  sync()
+  const resume=(e:PageTransitionEvent)=>{if(e.persisted)sync()}
+  window.addEventListener('pageshow',resume)
+  return ()=>{alive=false;window.removeEventListener('pageshow',resume)}
+ },[])
  const locked=books.some((b,i)=>cart[i]&&b.price>0&&!/^\/demo\d+\.pdf$/.test(b.pdf))
  const dialog=useRef<HTMLDialogElement>(null),key=useRef("")
  useEffect(()=>{function sync(){try{const saved=JSON.parse(localStorage.listoriaPDF||'{}')
@@ -161,7 +182,8 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
   B(true);E("")
   try{
    key.current ||= crypto.randomUUID()
-   const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),confirm:true,id:key.current,cart,ids:books.map(b=>b.id),total})})
+   const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:!!buyer,email:email.trim(),confirm:true,id:key.current,cart,ids:books.map(b=>b.id),total})})
+   if(r.status===401)return E("Вход в кабинет изменился. Обновите страницу и проверьте заказ.")
    if(r.status===409)return E("Состав или стоимость заказа изменились. Обновите страницу и проверьте корзину.")
    if(r.status===400)return E("Вернитесь к оформлению и проверьте почту и состав заказа.")
    if(!r.ok)throw Error()
@@ -169,7 +191,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
    if(result.status==='pending'&&result.confirmationUrl){location.assign(result.confirmationUrl);return}
    if(result.status!=='simulated'||result.id!==key.current||!Array.isArray(result.files))throw Error()
    K(result.id.slice(0,8).toUpperCase());D(result.files);setAmount(result.total)
-   save(empty);key.current="";setEmail("");P("Заказ оформлен")
+   save(empty);key.current="";setEmail(buyer||"");P("Заказ оформлен")
   }catch{E("Не удалось оформить заказ. Корзина сохранена. Попробуйте ещё раз.")}
   finally{B(false)}
  }
@@ -179,7 +201,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {site.owner&&<a className="cta" href="/admin">Добавить материал</a>}
  </section>
  return <main><header>{logo}<nav><button className="catalogBtn" aria-controls="mega" aria-expanded={expanded} onClick={()=>books.length?expand(!expanded):go()}><LayoutGrid size={21}/>Каталог{books.length>0&&<ChevronDown size={16}/>}</button>{options[9].map((t,j)=>has(9,j)&&<button key={t} onClick={()=>go(t)}>{t}</button>)}<button onClick={()=>P("О проекте")}>О проекте</button></nav>
- <div className="actions">{search}<button aria-label="Избранное" onClick={()=>P("Избранное")}><Heart fill={liked.length?"#ed8569":"none"}/></button><button className="basket" aria-label={"Корзина "+count} onClick={()=>P("Корзина")}><ShoppingCart size={25}/>{count>0&&<b>{count}</b>}</button><button className="mobile" aria-label="Меню" onClick={()=>P("Меню")}><Menu/></button></div></header>
+ <div className="actions">{search}<a href="/account" aria-label="Личный кабинет" title={buyer?'Мои покупки':'Личный кабинет'}><UserRound size={23}/></a><button aria-label="Избранное" onClick={()=>P("Избранное")}><Heart fill={liked.length?"#ed8569":"none"}/></button><button className="basket" aria-label={"Корзина "+count} onClick={()=>P("Корзина")}><ShoppingCart size={25}/>{count>0&&<b>{count}</b>}</button><button className="mobile" aria-label="Меню" onClick={()=>P("Меню")}><Menu/></button></div></header>
  {expanded&&<div id="mega">{order.map(i=><div key={i}><button className="head" onClick={()=>enter(i)}><img alt="" src={'/icons/'+icons[i]+'.svg'}/>{h["title"+i].replaceAll("\n"," ")}</button>{links[i].map(j=>{const t=options[groups[i]][j];return <button key={j} onClick={()=>go(t)}>{(i===4||i===5)&&<img className="mini" alt="" src={"/icons/"+(i===4?["1f337","2600","1f342","2744"]:["1f384","1f380","2b50","1f514","1f338","1f680"])[j]+".svg"}/>}{i===1?short[j]:i===3&&j===0?'Игры на липучках':i===6&&j===3?'Материалы для занятий':i===7&&j===10?'Тематические наборы':t}</button>})}{i!==7&&links[i].length<available[groups[i]].filter(a=>a.length).length&&<button className="view" onClick={()=>enter(i)}>Показать все<ChevronRight size={13}/></button>}</div>)}<button className="seeAll" onClick={()=>go()}>Все материалы <ArrowRight size={17}/></button></div>}
  {book?<section className="productPage">
  <div className="crumbs"><a href="/" aria-label="Главная"><House size={18}/></a><ChevronRight/><a href="/#catalog">Каталог</a>{trail>=0&&<><ChevronRight/><button onClick={()=>enter(trail)}>{sections[trail]}</button></>}{source&&<><ChevronRight/><a href={backLink} onClick={origin?backToShelf:undefined}>{source}</a></>}<ChevronRight/><span>{book.name}</span></div>
@@ -257,10 +279,10 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a></div>
  <div><h3>Покупателям</h3><a href="/#faq/order">Как купить</a><a href="/#faq/payment">Оплата</a><a href="/#faq/download">Скачивание</a><a href="/#faq/print">Печать</a></div>
  <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a><a href="/#rules">Правила использования материалов</a><a href="/#terms">Пользовательское соглашение</a><a href="/#privacy">Политика конфиденциальности</a></div>
- <div><h3>Контакты и поддержка</h3><Contacts/><a href="/#faq/account">Личный кабинет</a></div>
+ <div><h3>Контакты и поддержка</h3><Contacts/><a href="/account">Личный кабинет</a></div>
  </div></footer><div className="credits">Иллюстрации <a href="https://github.com/jdecked/twemoji">Twemoji</a> © Twitter и соавторы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
- {panel==="Меню"&&<>{search}<a href="/" onClick={()=>P("")}>Главная</a>{nav}<a href="/#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}
+ {panel==="Меню"&&<>{search}<a href="/" onClick={()=>P("")}>Главная</a>{nav}<a href="/account">Личный кабинет</a><a href="/#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}
  {panel==="Фильтры"&&<><div className="filterbody">{filterOrder.filter(g=>(!active||g!==k)&&available[g].some(a=>a.length)).map(k=><details key={k} open={k===filterOrder[0]||options[k].some(x=>chosen.includes(x))}><summary>{labels[k]}<ChevronDown/></summary>{options[k].filter((_,j)=>has(k,j)).map(x=><label key={x}><input type="checkbox" checked={chosen.includes(x)} onChange={()=>toggle(x)}/>{x}</label>)}</details>)}</div><div className="filterend"><button onClick={()=>{set(active?[active]:[]);Q("");more(9)}}>Сбросить</button><button className="add" onClick={()=>P("")}>Показать · {found.length}</button></div></>}
  {panel==="О проекте"&&<><p style={{whiteSpace:"pre-line"}}>{h.about}</p><a href={help||productId?"/#faq/use":"#play"} onClick={()=>P("")}>{h.guide}</a></>}
  {panel==="Контакты"&&<><p>По всем вопросам пишите в сообщения сообщества ВКонтакте.</p><Contacts/></>}
@@ -270,7 +292,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="/#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление заказа")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
  {panel==="Оформление заказа"&&<form className="payFlow" onSubmit={e=>{e.preventDefault();E("");P("Оплата")}}>
  <div className="bill">{books.map((b,i)=>cart[i]>0&&<div key={b.id}>{b.name}<b>{money(b.price)}</b></div>)}<div><strong>Итого</strong><strong>{money(total)}</strong></div></div>
- <label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label>
+ {buyer?<p>Заказ сохранится в разделе «Мои покупки».<br/><b>{buyer}</b></p>:<><a className="cta" href="/account?checkout=1">Войти или зарегистрироваться</a><p>Войдите, чтобы сохранить заказ в кабинете. Можно продолжить как гость без сохранения в истории.</p><label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label></>}
  <a href="/#privacy" target="_blank" rel="noopener">Политика конфиденциальности</a>
  <button className="cta" disabled={!count}>Перейти к оплате <ArrowRight size={18}/></button><button type="button" onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
  {panel==="Оплата"&&<div className="payFlow">
@@ -282,7 +304,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <button disabled={busy} onClick={()=>{E("");P("Оформление заказа")}}>Изменить заказ</button></div>}
  {panel==="Заказ оформлен"&&<div className="payFlow">
  <div className="paySummary" role="status"><Check size={30}/><strong>Заказ № {code}</strong><span>Сумма заказа · {money(amount)}</span><small>Деньги не списаны</small></div>
- {downloads.some(f=>f.url)&&<p>Сохраните PDF на устройство до закрытия окна.</p>}
+ {buyer?<a className="cta" href="/account">Мои покупки</a>:downloads.some(f=>f.url)&&<p>Сохраните PDF на устройство до закрытия окна.</p>}
  {downloads.map((f,i)=>f.url?<a className="sample" key={i} href={f.url} download>Скачать «{f.name}» · PDF</a>:<p key={i}>«{f.name}» — файл доступен только после реальной оплаты.</p>)}
  <button className="cta" onClick={()=>P("")}>Готово</button></div>}</div></dialog></main>
 }

@@ -3,8 +3,9 @@ import {answer,readSite} from '../../store'
 import {startPayment,type Order,type PaymentResult} from '../../payment'
 
 type RecordData={order:Order,payment:PaymentResult}
-async function checkout(order:Order){
- const path='listoriya/orders/'+order.id+'.json'
+import {current,orderPrefix} from '../../customer'
+async function checkout(order:Order,uid?:string){
+ const path=(uid?orderPrefix(uid):'listoriya/orders/')+order.id+'.json'
  async function existing(){
   const file=await get(path,{access:'private',useCache:false})
   if(!file||file.statusCode!==200)return null
@@ -25,7 +26,7 @@ async function checkout(order:Order){
 export async function POST(req:Request){
  const bad=()=>new Response(null,{status:400})
  if(!req.headers.get('content-type')?.startsWith('application/json'))return bad()
- const data=await req.json().catch(()=>null) as ({email:string,id:string,cart:number[],ids:string[],total:number,confirm:boolean})|null
+ const data=await req.json().catch(()=>null) as ({account?:boolean,email:string,id:string,cart:number[],ids:string[],total:number,confirm:boolean})|null
  if(!data||data.confirm!==true)return bad()
  const {email,cart,id,ids}=data
  const {products:books}=await readSite()
@@ -37,7 +38,9 @@ export async function POST(req:Request){
  const items=selected.map(({id,name,price})=>({id,name,price}))
  const order:Order={id,email,items,total,currency:'RUB'}
  try{
-  const result=await checkout(order)
+  const user=await current()
+  if((data.account&&!user)||(user&&(!data.account||user.email!==email)))return answer({error:'session'},401)
+  const result=await checkout(order,user?.id)
   if(JSON.stringify(order)!==JSON.stringify(result.order))return answer({error:'conflict'},409)
   const payment=result.payment
   if(payment.status==='pending')return answer({id,status:payment.status,confirmationUrl:payment.confirmationUrl})
