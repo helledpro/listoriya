@@ -39,6 +39,7 @@ export async function readSite(admin=false):Promise<Site>{
  // Replace stale built-in checkout copy saved by earlier CMS versions.
  for(const k of Object.keys(defaults)){
   if(!/^(about|payment|a0|terms|delivery|privacy|[a-z]+Answer\d+)$/.test(k))continue
+  if((/резервн.{0,5} код|код[а]? восстановления|Забыли пароль/i.test(blocks[k])&&['accountAnswer0','accountAnswer1','privacy'].includes(k)))blocks[k]=defaults[k]
   if(/Ссылки по почте не отправляются|В кабинете бесплатные файлы|придумайте пароль и сохраните код|Укажите почту, код восстановления|Гостевые заказы туда|В разделе «Мои покупки» нажмите|Заказы, сделанные после входа, связаны с кабинетом|Истории покупок на сайте пока нет|Оформить заказ можно без регистрации|Для оформления заказа пароль не нужен|Проверьте папку «Загрузки». Если файла нет|пробн(ый|ые|ое|ого|ым|ом)|тестовом режиме|открыть первый лист|откройте фрагмент|списаний всё равно|тестовую почту/i.test(blocks[k]))blocks[k]=defaults[k]
  }
  const products=Array.from(map.values()).filter(b=>!b.id.startsWith('base')&&!['demo-5','demo-4','demo-12'].includes(b.id)&&(admin||b.state==='live'))
