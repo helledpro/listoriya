@@ -32,7 +32,7 @@ export default function Admin(){
  function update(key:string,value:unknown){D(true);err('');M('');if(edit)E({...edit,[key]:value});else H({...home,[key]:String(value)})}
  function file(key:string,title:string,kind='cover'){
   const image=kind==='cover',url=edit?String(edit[key as keyof Product]):home[key]
-  const max=image?5:30
+  const max=image?5:64
   async function send(f:File){
    if(f.size>max*1048576)return err('Файл больше '+max+' МБ')
    B(true);err('');M('Загружаем файл…')

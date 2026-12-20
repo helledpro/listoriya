@@ -4,13 +4,13 @@ export const dynamic='force-dynamic'
 export async function POST(req:Request){
  if(!writable(req)||!await owner(req))return answer({error:'Нет доступа'},403)
  const kind=new URL(req.url).searchParams.get('kind')||''
- const max=(kind==='cover'?5:30)*1024*1024
+ const max=(kind==='cover'?5:64)*1024*1024
  if(!['cover','pdf','sample'].includes(kind)||Number(req.headers.get('content-length'))>max)return answer({error:'Недопустимый размер файла'},400)
  let file=await req.arrayBuffer()
  const params=new URL(req.url).searchParams
  if(params.has('upload')){
   const id=params.get('upload')||'',part=Number(params.get('part')),count=Number(params.get('count'))
-  if(!/^[a-f0-9-]{36}$/.test(id)||!Number.isInteger(part)||!Number.isInteger(count)||part<0||part>=count||count<2||count>10||file.byteLength>3145728)return answer({error:'Неверная часть файла'},400)
+  if(!/^[a-f0-9-]{36}$/.test(id)||!Number.isInteger(part)||!Number.isInteger(count)||part<0||part>=count||count<2||count>Math.ceil(max/3145728)||file.byteLength>3145728)return answer({error:'Неверная часть файла'},400)
   const keys=Array.from({length:count},(_,i)=>'listoriya/temp/'+id+'-'+i)
   await put(keys[part],file,{access:'private',addRandomSuffix:false,ttlDays:1})
   if(part<count-1)return answer({ok:true})
