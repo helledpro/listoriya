@@ -36,6 +36,11 @@ export async function readSite(admin=false):Promise<Site>{
  if(r.id==='home'){blocks={...blocks,...JSON.parse(r.data)};rev=r.rev}
  else map.set(r.id,{...JSON.parse(r.data),id:r.id,rev:r.rev})
  }
+ // Replace stale built-in checkout copy saved by earlier CMS versions.
+ for(const k of Object.keys(defaults)){
+  if(!/^(about|payment|a0|terms|delivery|privacy|[a-z]+Answer\d+)$/.test(k))continue
+  if(/пробн(ый|ые|ое|ого|ым|ом)|тестовом режиме|открыть первый лист|откройте фрагмент|списаний всё равно|тестовую почту/i.test(blocks[k]))blocks[k]=defaults[k]
+ }
  const products=[...Array.from(map.values()).filter(b=>!b.id.startsWith('base')),...originals.map(b=>map.get(b.id)||b)].filter(b=>admin||b.state==='live')
  return {products,blocks,rev,owner:admin}
 }

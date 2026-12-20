@@ -12,7 +12,7 @@ const blocks:[string,Record<string,string>][]=[
  ['Шапка и баннер',{imageLogo:'Логотип',tagline:'Подпись к логотипу',headline:'Заголовок · первая строка',second:'Вторая строка',motto:'Подзаголовок',button:'Кнопка каталога',imageHero:'Фон баннера · горизонтальный, около 5:1'}],
  ['Каталог',{catalog:'Заголовок над товарами'}],
  ...[0,1,2,4,5,3,6,7].map((i):[string,Record<string,string>]=>['Раздел · '+defaults['title'+i].replace('\n',' '),{['title'+i]:'Название', ['caption'+i]:'Подпись',['imageTile'+i]:'Иллюстрация · квадрат'}]),
- ['Как заниматься',{guide:'Заголовок',freePdf:'Бесплатный пробный лист',q0:'Первый шаг',a0:'Описание',q1:'Второй шаг',a1:'Описание',q2:'Третий шаг',a2:'Описание'}],
+ ['Как заниматься',{guide:'Заголовок',q0:'Первый шаг',a0:'Описание',q1:'Второй шаг',a1:'Описание',q2:'Третий шаг',a2:'Описание'}],
  ['Информация',{about:'О проекте',payment:'Доставка и оплата'}],
  ['Документы',Object.fromEntries(Object.entries(documents).map(([id,[label]])=>[id,label]))],
  ...topics.map(([id,label,items]):[string,Record<string,string>]=>['Вопросы и ответы · '+label,Object.fromEntries(items.map(([question],i)=>[id+'Answer'+i,question]))])]
@@ -62,7 +62,7 @@ export default function Admin(){
  <label>Название<input required maxLength={120} value={edit.name} onChange={e=>update('name',e.target.value)}/></label>
  <label>Описание<textarea rows={4} maxLength={5000} value={edit.desc} onChange={e=>update('desc',e.target.value)}/></label>
  <div className="pair"><label>Цена, ₽<input type="number" min={0} max={999999} required value={edit.price} onChange={e=>update('price',Number(e.target.value))}/></label><label>Страниц А4<input type="number" min={1} max={9999} required value={edit.pages||''} onChange={e=>update('pages',Number(e.target.value))}/></label></div>
- <p>При цене 0 ₽ полный файл доступен бесплатно. Платные загрузки закрыты для посетителей до подключения оплаты.</p>
+ <p>При цене 0 ₽ полный файл доступен бесплатно. Имитация оплаты не открывает доступ к платным файлам, загруженным через админку.</p>
  {file('cover','Обложка')}{file('pdf','Полный материал','pdf')}{file('sample','Открытый фрагмент · необязательно','sample')}
  </div><div className="paper"><h3>Категории</h3><p>Укажите возраст, направление и формат. Отметьте все подходящие значения. Один материал появится во всех выбранных разделах без дублирования карточки.</p>
  {labels.map((t,i)=>i===6?null:<details key={i} open={[0,1,4].includes(i)}><summary>{t} · {edit.tags[i].length}<ChevronDown size={18}/></summary><div className="picks">{options[i].map(v=><button type="button" key={v} aria-pressed={edit.tags[i].includes(v)} onClick={()=>update('tags',edit.tags.map((g,j)=>j!==i?g:g.includes(v)?g.filter(x=>x!==v):[...g,v]))}>{v}</button>)}</div></details>)}</div>
