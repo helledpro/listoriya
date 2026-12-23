@@ -48,7 +48,7 @@ export async function POST(req:Request){
   const user=await current()
   if((data.account&&!user)||(user&&(!data.account||user.email!==email)))return answer({error:'session'},401)
   if(ready&&await throttle('order'+client(req),15,600))return answer({error:'limit'},429)
-  const result=await checkout(order,user?.id,record(site))
+  const result=await checkout(order,user?.id,{...record(site),offered:site.blocks.offer})
   if(JSON.stringify(order)!==JSON.stringify(result.order))return answer({error:'conflict'},409)
   const payment=result.payment
   if(payment.status==='pending')return answer({id,status:payment.status,confirmationUrl:payment.confirmationUrl})

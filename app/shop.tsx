@@ -300,7 +300,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <div className="footCols">
  <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a><a href="/credits">Лицензии</a></div>
  <div><h3>Покупателям</h3><a href="/#faq/order">Как купить</a><a href="/#faq/payment">Оплата</a><a href="/#faq/download">Скачивание</a><a href="/#faq/print">Печать</a></div>
- <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a>{Object.entries(documents).map(([id,[title]])=><a key={id} href={'/legal/'+id}>{title}{id==='offer'?' (проект)':''}</a>)}</div>
+ <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a>{Object.entries(documents).map(([id,[title]])=><a key={id} href={'/legal/'+id}>{title}</a>)}</div>
  <div><h3>Контакты и поддержка</h3><Contacts/><a href="/account">Личный кабинет</a></div>
  </div></footer>
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
@@ -315,7 +315,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {panel==="Оформление заказа"&&<form className="payFlow" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);acceptance.current={accepted:f.get("accepted"),revision:f.get("revision")};E("");P("Оплата")}}>
  <div className="bill">{books.map((b,i)=>cart[i]>0&&<div key={b.id}>{b.name}<b>{money(b.price)}</b></div>)}<div><strong>Итого</strong><strong>{money(total)}</strong></div></div>
  {buyer?<p>Заказ сохранится в разделе «Мои покупки».<br/><b>{buyer}</b></p>:<><a className="cta" href="/account?checkout=1">Войти или зарегистрироваться</a><p>Войдите, чтобы сохранить заказ в кабинете. {mailEnabled?'Гостевой заказ можно найти в кабинете после подтверждения почты.':'Можно оформить заказ без входа. Для истории покупок войдите заранее.'}</p><label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label></>}
- <Accept rev={site.rev}/><a href="/legal/delivery" target="_blank" rel="noopener">Получение и возврат</a>
+ <Accept rev={site.rev}/><a href="/legal/offer" target="_blank" rel="noopener">Публичная оферта</a><a href="/legal/delivery" target="_blank" rel="noopener">Получение и возврат</a>
  <button className="cta" disabled={!count}>Проверить заказ <ArrowRight size={18}/></button><button type="button" onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
  {panel==="Оплата"&&<div className="payFlow">
  <div className="paySummary"><span>К оплате</span><strong>{money(total)}</strong><small>{email}</small></div>

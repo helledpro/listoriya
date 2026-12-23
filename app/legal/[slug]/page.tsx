@@ -11,7 +11,7 @@ export default async function DocumentPage({params}:{params:Promise<{slug:string
  const {blocks,rev}=await readSite()
  return <main className="legalPage"><a href="/">← Листория</a>
  <nav aria-label="Документы">{Object.entries(documents).map(([id,[title]])=><a key={id} href={'/legal/'+id} aria-current={id===slug?'page':undefined}>{title}</a>)}</nav>
- <article><small>{slug==='offer'?'Проект · ':''}Редакция {revision(rev)}</small>
+ <article><small>Редакция {revision(rev)}</small>
  <h1>{documents[slug][0]}</h1>
  {[slug,...(slug!=='seller'?['seller']:[])].map(id=><section key={id}>{blocks[id].split(/\n\s*\n/).map((part,i)=>{
  const [heading,...body]=part.split('\n')
