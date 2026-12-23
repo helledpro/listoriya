@@ -1,4 +1,5 @@
 "use client"
+import {Accept} from "../accept"
 import {useEffect,useState} from 'react'
 import {ArrowLeft,Download,LogOut,BookOpen,Heart,ReceiptText,Settings,MessageCircle} from 'lucide-react'
 import './account.css'
@@ -12,7 +13,7 @@ async function request(data?:object){
  return value
 }
 type Saved={id:string,name:string,cover:string,price:number}
-type Profile={email:string|null,verified:boolean,mail:boolean,orders?:Purchase[],saved?:Saved[]}
+type Profile={rev:number,email:string|null,verified:boolean,mail:boolean,orders?:Purchase[],saved?:Saved[]}
 const tabs=['Мои материалы','Заказы и платежи','Избранное','Настройки']
 const icons=[BookOpen,ReceiptText,Heart,Settings]
 const status=(o:Purchase)=>({simulated:o.total?'Имитация оплаты · деньги не списаны':'Бесплатный заказ',succeeded:'Оплачено',refunded:'Деньги возвращены',canceled:'Отменён'} as Record<string,string>)[o.status]||'Ожидает оплаты'
@@ -66,11 +67,12 @@ export default function Account(){
  <form onSubmit={form(finish?'finish':mode)}>
  {!finish&&<label>Электронная почта<input type="email" name="email" autoComplete="email" required maxLength={254} placeholder="name@example.ru"/></label>}
  {(login||finish||!profile.mail)&&<Password key={mode} current={login||verifying}/>}
+ {(mode==="register"||(finish&&!verifying))&&<Accept rev={profile.rev}/>}
  {feedback}
  <button className="cta" disabled={busy}>{busy?'Подождите…':login?'Войти':verifying?'Подтвердить почту':finish?'Сохранить пароль':profile.mail?'Получить ссылку':'Создать кабинет'}</button>
  </form>
  {finish&&<button disabled={busy} onClick={()=>change('login')}>Вернуться ко входу</button>}
- <a href="/#privacy" target="_blank" rel="noopener">Политика конфиденциальности</a>
+ <a href="/legal/privacy" target="_blank" rel="noopener">Политика конфиденциальности</a>
  </div>:
  <><div className="buyerHead"><div><h1>Личный кабинет</h1><span>{profile.email}{profile.verified?' · Почта подтверждена':''}</span></div><button disabled={busy} onClick={()=>run('logout')}><LogOut size={18}/>Выйти</button></div>
  {back&&<a className="cta" href="/?checkout=1">Продолжить оформление</a>}

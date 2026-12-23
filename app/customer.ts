@@ -5,7 +5,7 @@ import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 export const hash=(s:string)=>createHash('sha256').update(s).digest('hex')
 export const random=()=>randomBytes(24).toString('hex')
 export const userKey=(email:string)=>'listoriya/customers/'+hash(email)+'.json'
-export type Customer={verified?:boolean,favorites?:string[],email:string,id:string,salt:string,digest:string,version:string}
+export type Customer={legal?:unknown,verified?:boolean,favorites?:string[],email:string,id:string,salt:string,digest:string,version:string}
 type Session={email:string,version:string,until:number}
 export async function read<T>(path:string){
  const obj=await get(path,{access:'private',useCache:false})

@@ -1,0 +1,13 @@
+.legalPage{max-width:860px;margin:auto;padding:36px 5% 72px;line-height:1.6;color:#243829;overflow-wrap:anywhere}
+.legalPage nav{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0}
+.legalPage nav a{padding:7px 13px;background:#f2f6ec;border-radius:20px;font-size:14px;text-decoration:none}
+.legalPage nav a[aria-current]{background:#d7eea2}
+.legalPage article{border-block:1px solid #dfe6dc;padding:24px 0;margin-bottom:24px}
+.legalPage h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:12px 0 28px}
+.legalPage h2{font-size:21px;line-height:1.25;margin:24px 0 8px}
+.legalPage p{white-space:pre-line;margin:0 0 16px}
+.legalPage a,form .legalCheck a{color:#315e32;text-decoration:underline;text-underline-offset:3px}
+form .legalCheck{display:grid;gap:10px;font-size:14px;line-height:1.45;text-align:left;color:#394838}
+form .legalCheck label{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+form .legalCheck input[type=checkbox]{appearance:auto!important;display:block!important;flex:0 0 19px;width:19px!important;height:19px!important;margin:1px 0;padding:0;accent-color:#416b2f}
+@media print{.legalPage nav{display:none}}

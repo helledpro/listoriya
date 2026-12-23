@@ -1,4 +1,5 @@
 import {get,put} from '@vercel/blob'
+import {record,revision} from '../../legal-info'
 import {answer,readSite} from '../../store'
 import {startPayment,type Order,type PaymentResult} from '../../payment'
 
@@ -6,7 +7,7 @@ type RecordData={order:Order,payment:PaymentResult}
 import {current,throttle,client,validMail} from '../../customer'
 import {prefix,notify} from '../../purchases'
 import {ready} from '../../mail'
-async function checkout(order:Order,uid?:string){
+async function checkout(order:Order,uid:string|undefined,legal:unknown){
  const path=prefix(order.email,uid)+order.id+'.json'
  async function existing(){
   const file=await get(path,{access:'private',useCache:false})
@@ -17,7 +18,7 @@ async function checkout(order:Order,uid?:string){
  if(prior)return prior
  const data={order,payment:await startPayment(order)}
  try{
-  await put(path,JSON.stringify({createdAt:new Date(),data}),{access:'private',contentType:'application/json',allowOverwrite:false,addRandomSuffix:false})
+  await put(path,JSON.stringify({createdAt:new Date(),legal,data}),{access:'private',contentType:'application/json',allowOverwrite:false,addRandomSuffix:false})
   return data
  }catch(err){
   const saved=await existing()
@@ -28,12 +29,14 @@ async function checkout(order:Order,uid?:string){
 export async function POST(req:Request){
  const bad=()=>new Response(null,{status:400})
  if(!req.headers.get('content-type')?.startsWith('application/json'))return bad()
- const data=await req.json().catch(()=>null) as ({account?:boolean,email:string,id:string,cart:number[],ids:string[],total:number,confirm:boolean})|null
+ const data=await req.json().catch(()=>null) as ({accepted?:string,revision?:string,account?:boolean,email:string,id:string,cart:number[],ids:string[],total:number,confirm:boolean})|null
  if(!data||data.confirm!==true)return bad()
  const {cart,id,ids}=data
  const email=typeof data.email==='string'?data.email.trim().toLowerCase():''
  if(!validMail(email))return bad()
- const {products:books}=await readSite()
+ const site=await readSite()
+ if(data.accepted!=='yes'||data.revision!==revision(site.rev))return answer({error:'conditions'},412)
+ const {products:books}=site
  if(!Array.isArray(ids)||ids.length!==books.length||!books.every((b,i)=>b.id===ids[i]))return new Response(null,{status:409})
  if(typeof email!=='string'||email.length>254||!/^[^@\s]+@[^@\s]+\.\S+$/.test(email)||!Array.isArray(cart)||cart.length!==books.length||!cart.every(n=>n===0||n===1)||!cart.some(Boolean)||typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return bad()
  const total=books.reduce((sum,b,i)=>sum+b.price*cart[i],0)
@@ -45,7 +48,7 @@ export async function POST(req:Request){
   const user=await current()
   if((data.account&&!user)||(user&&(!data.account||user.email!==email)))return answer({error:'session'},401)
   if(ready&&await throttle('order'+client(req),15,600))return answer({error:'limit'},429)
-  const result=await checkout(order,user?.id)
+  const result=await checkout(order,user?.id,record(site))
   if(JSON.stringify(order)!==JSON.stringify(result.order))return answer({error:'conflict'},409)
   const payment=result.payment
   if(payment.status==='pending')return answer({id,status:payment.status,confirmationUrl:payment.confirmationUrl})

@@ -1,3 +1,4 @@
+import {record,revision} from '../../legal-info'
 import {answer,readSite} from '../../store'
 import {current,read,write,userKey,signin,signout,random,derive,equal,type Customer,client,throttle,validMail} from '../../customer'
 import {ready,sendLink,ticketKey,type Ticket} from '../../mail'
@@ -11,10 +12,11 @@ const ok=()=>answer({ok:true})
 export async function GET(req:Request){
  try{
   const user=await current()
-  if(!user)return answer({email:null,mail:ready})
-  const base={email:user.email,mail:ready,verified:!!user.verified,favorites:user.favorites||[]}
+  const {products,rev}=await readSite()
+  if(!user)return answer({rev,email:null,mail:ready})
+  const base={rev,email:user.email,mail:ready,verified:!!user.verified,favorites:user.favorites||[]}
   if(!new URL(req.url).searchParams.has('orders'))return answer(base)
-  const {products}=await readSite()
+
   return answer({...base,orders:await historyFor(user,products),saved:products.filter(b=>base.favorites.includes(b.id)).map(({id,name,cover,price})=>({id,name,cover,price}))})
  }catch{return unavailable()}
 }
@@ -66,6 +68,12 @@ export async function POST(req:Request){
    const status=await notify(prefix(email,body.guest?undefined:user.id)+body.id+'.json',true)
    return status==='sent'?ok():unavailable()
   }
+  let legal=user?.legal
+  if(action==='register'||ticket?.purpose==='register'){
+   const site=await readSite()
+   if(body.accepted!=='yes'||body.revision!==revision(site.rev))return answer({error:'Обновите страницу и примите актуальные условия.'},412)
+   legal=record(site)
+  }
   if(action==='verify'||(action==='register'&&ready)){
    if(!ready)return answer({error:'Отправка писем пока не подключена.'},503)
    if((action==='verify'&&user)||(action==='register'&&!user)){
@@ -88,7 +96,7 @@ export async function POST(req:Request){
    if(user)return answer({error:'Этот адрес уже зарегистрирован. Войдите в кабинет.'},409)
   }else if(action!=='finish'||!ticket)return invalid()
   const salt=random()
-  const account:Customer={id:user?.id||random(),email,salt,digest:await derive(action==='change'?body.next:password,salt),version:random(),verified:!!ticket||!!user?.verified,favorites:user?.favorites||[]}
+  const account:Customer={legal,id:user?.id||random(),email,salt,digest:await derive(action==='change'?body.next:password,salt),version:random(),verified:!!ticket||!!user?.verified,favorites:user?.favorites||[]}
   await write(key,account,row?.etag)
   await signin(account)
   return ok()

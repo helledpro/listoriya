@@ -1,4 +1,5 @@
 "use client"
+import {Accept} from "./accept"
 import {useEffect,useState,useRef} from "react"
 import {UserRound,ArrowLeft,FileText,Printer,House,ArrowUpDown,List,ArrowRight,Heart,ShoppingCart,LayoutGrid,ChevronRight,Search,SlidersHorizontal,X,Menu,ChevronDown,Check} from "lucide-react"
 import type {Site,Product} from "./content"
@@ -33,6 +34,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  const [downloads,D]=useState<{name:string,url:string|null}[]>([])
  const [email,setEmail]=useState(''),[amount,setAmount]=useState(0)
  const [sending,setSending]=useState(false),[delivery,setDelivery]=useState(''),[mailEnabled,setMail]=useState(false)
+ const acceptance=useRef<{accepted:FormDataEntryValue|null,revision:FormDataEntryValue|null}|null>(null)
  const localLikes=useRef<number[]>([])
  const [buyer,identify]=useState<string|null|undefined>(undefined)
  useEffect(()=>{
@@ -200,7 +202,8 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
   B(true);E("")
   try{
    key.current ||= crypto.randomUUID()
-   const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:!!buyer,email:email.trim(),confirm:true,id:key.current,cart,ids:books.map(b=>b.id),total})})
+   const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:!!buyer,email:email.trim(),confirm:true,...acceptance.current,id:key.current,cart,ids:books.map(b=>b.id),total})})
+   if(r.status===412)return E("Обновите страницу и примите актуальные условия.")
    if(r.status===429)return E("Слишком много попыток. Повторите позже.")
    if(r.status===401)return E("Вход в кабинет изменился. Обновите страницу и проверьте заказ.")
    if(r.status===409)return E("Состав или стоимость заказа изменились. Обновите страницу и проверьте корзину.")
@@ -297,7 +300,7 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  <div className="footCols">
  <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a></div>
  <div><h3>Покупателям</h3><a href="/#faq/order">Как купить</a><a href="/#faq/payment">Оплата</a><a href="/#faq/download">Скачивание</a><a href="/#faq/print">Печать</a></div>
- <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a><a href="/#rules">Правила использования материалов</a><a href="/#terms">Пользовательское соглашение</a><a href="/#privacy">Политика конфиденциальности</a></div>
+ <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a>{Object.entries(documents).map(([id,[title]])=><a key={id} href={'/legal/'+id}>{title}{id==='offer'?' (проект)':''}</a>)}</div>
  <div><h3>Контакты и поддержка</h3><Contacts/><a href="/account">Личный кабинет</a></div>
  </div></footer><div className="credits">Иллюстрации <a href="https://github.com/jdecked/twemoji">Twemoji</a> © Twitter и соавторы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
@@ -309,17 +312,17 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {panel==="Доставка и оплата"&&<><p style={{whiteSpace:"pre-line"}}>{h.payment}</p></>}
  {["Корзина","Избранное"].includes(panel)&&<>{books.map((b,i)=>(panel==="Корзина"?cart[i]>0:liked.includes(i))&&<div className="item" key={i}><a {...linkFor(i)}><img src={b.cover} alt={b.name}/></a><div><a {...linkFor(i)}>{b.name}</a><br/>{money(b.price)}</div>{panel==="Избранное"?fav(i):buy(i)}</div>)}
  {(panel==="Корзина"?!count:!liked.length)?<><p>{panel==="Корзина"?"Корзина пока пуста":"Нажмите на сердечко, чтобы сохранить набор здесь."}</p><a className="cta" href="/#catalog" onClick={()=>P("")}>Выбрать набор</a></>:panel==="Корзина"&&<><h3 className="row">Итого <span>{money(total)}</span></h3><button className="cta" onClick={()=>{E("");P("Оформление заказа")}}>Оформить заказ</button><button onClick={()=>P("")}>Продолжить покупки</button></>}</>}
- {panel==="Оформление заказа"&&<form className="payFlow" onSubmit={e=>{e.preventDefault();E("");P("Оплата")}}>
+ {panel==="Оформление заказа"&&<form className="payFlow" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);acceptance.current={accepted:f.get("accepted"),revision:f.get("revision")};E("");P("Оплата")}}>
  <div className="bill">{books.map((b,i)=>cart[i]>0&&<div key={b.id}>{b.name}<b>{money(b.price)}</b></div>)}<div><strong>Итого</strong><strong>{money(total)}</strong></div></div>
  {buyer?<p>Заказ сохранится в разделе «Мои покупки».<br/><b>{buyer}</b></p>:<><a className="cta" href="/account?checkout=1">Войти или зарегистрироваться</a><p>Войдите, чтобы сохранить заказ в кабинете. {mailEnabled?'Гостевой заказ можно найти в кабинете после подтверждения почты.':'Можно оформить заказ без входа. Для истории покупок войдите заранее.'}</p><label>Электронная почта<input type="email" name="email" autoComplete="email" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" maxLength={254} value={email} onChange={e=>{key.current="";setEmail(e.target.value)}} placeholder="name@example.ru"/></label></>}
- <a href="/#privacy" target="_blank" rel="noopener">Политика конфиденциальности</a>
- <button className="cta" disabled={!count}>Перейти к оплате <ArrowRight size={18}/></button><button type="button" onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
+ <Accept rev={site.rev}/><a href="/legal/delivery" target="_blank" rel="noopener">Получение и возврат</a>
+ <button className="cta" disabled={!count}>Проверить заказ <ArrowRight size={18}/></button><button type="button" onClick={()=>P("Корзина")}>Вернуться в корзину</button></form>}
  {panel==="Оплата"&&<div className="payFlow">
  <div className="paySummary"><span>К оплате</span><strong>{money(total)}</strong><small>{email}</small></div>
  <p>Это имитация оплаты. Деньги не спишутся, данные карты не нужны.</p>
  {locked&&<p>Закрытые PDF останутся недоступны до подключения оплаты.</p>}
  {error&&<p role="alert">{error}</p>}
- <button type="button" disabled={busy||!count} className="cta" onClick={submit}>{busy?"Оформляем заказ…":"Подтвердить оплату · "+money(total)}</button>
+ <button type="button" disabled={busy||!count} className="cta" onClick={submit}>{busy?"Оформляем заказ…":"Подтвердить без списания"}</button>
  <button disabled={busy} onClick={()=>{E("");P("Оформление заказа")}}>Изменить заказ</button></div>}
  {panel==="Заказ оформлен"&&<div className="payFlow">
  <div className="paySummary" role="status"><Check size={30}/><strong>Заказ № {code}</strong><span>Сумма заказа · {money(amount)}</span><small>Деньги не списаны</small></div>

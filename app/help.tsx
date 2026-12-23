@@ -19,7 +19,7 @@ export function Help({route,h}:{route:string,h:Record<string,string>}){
  return <a key={slug} href={'#faq/'+slug} aria-current={current===i?'page':undefined}><Icon size={20}/>{name}</a>})}</div>
  <div className="answers" key={id}><h2>{title}</h2>
  {items.map(([question],i)=><details key={i}><summary>{question}<ChevronDown size={20}/></summary><p>{h[id+'Answer'+i]}</p></details>)}
- {id==='use'&&<a href="#rules">Правила использования материалов</a>}
+ {id==='use'&&<a href="/legal/rules">Правила использования материалов</a>}
  {id==='order'&&<a href="#catalog">Перейти в каталог <ArrowRight size={17}/></a>}
  </div></div></>}
  <div className="ask"><strong>Остались вопросы?</strong><a className="vkChat" href={messages} target="_blank" rel="noopener noreferrer">Написать в ВК <ArrowRight size={18}/></a></div>
