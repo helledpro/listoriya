@@ -10,9 +10,9 @@ export function Help({route,h}:{route:string,h:Record<string,string>}){
  return <section className="helpPage">
  <a href="#">Главная</a>　/　{doc?<a href="#faq">Вопросы и ответы</a>:'Помощь'}
  <h1>{doc?documents[page][0]:'Вопросы и ответы'}</h1>
- {doc?<div className="policy">{h[page].split(/\n\s*\n/).map((text,i)=>{
+ {doc?<div className="policy">{(page==='seller'?h[page]:h[page]+'\n\n'+h.seller).split(/\n\s*\n/).map((text,i)=>{
  const [heading,...lines]=text.split('\n')
- return lines.length?<div key={i}><h2>{heading}</h2><p>{lines.join('\n')}</p></div>:<p key={i}>{heading}</p>})}</div>:<>
+ return lines.length?<div key={i}><h2>{heading}</h2><p style={{whiteSpace:'pre-line'}}>{lines.join('\n')}</p></div>:<p key={i}>{heading}</p>})}</div>:<>
  <p>Всё, что нужно знать о материалах, заказах и покупках в «Листории».</p>
  <div className="helpGrid"><div className="topics">{topics.map(([slug,name],i)=>{
  const Icon=icons[i]
