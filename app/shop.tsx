@@ -298,11 +298,11 @@ export default function Shop({site,productId}:{site:Site,productId?:string}){
  {!help&&!productId&&<section id="play"><h2>{h.guide}</h2>{[0,1,2].map(n=>[h["q"+n],h["a"+n]]).map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>}
  <footer className="storeFoot"><div>{logo}{adminLink}</div>
  <div className="footCols">
- <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a></div>
+ <div><h3>О проекте</h3><button onClick={()=>P("О проекте")}>О Листории</button><a href="/#catalog">Наши материалы</a><a href="/credits">Лицензии</a></div>
  <div><h3>Покупателям</h3><a href="/#faq/order">Как купить</a><a href="/#faq/payment">Оплата</a><a href="/#faq/download">Скачивание</a><a href="/#faq/print">Печать</a></div>
  <div><h3>Информация</h3><a href="/#faq">Вопросы и ответы</a>{Object.entries(documents).map(([id,[title]])=><a key={id} href={'/legal/'+id}>{title}{id==='offer'?' (проект)':''}</a>)}</div>
  <div><h3>Контакты и поддержка</h3><Contacts/><a href="/account">Личный кабинет</a></div>
- </div></footer><div className="credits">Иллюстрации <a href="https://github.com/jdecked/twemoji">Twemoji</a> © Twitter и соавторы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
+ </div></footer>
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)P("")}} onClick={e=>{if(e.target===dialog.current&&!busy)P("")}} aria-label={panel}><div className="inside"><div className="row"><h3>{panel}</h3><button className="circle" aria-label="Закрыть" disabled={busy} onClick={()=>P("")}><X/></button></div>
  {panel==="Меню"&&<>{search}<a href="/" onClick={()=>P("")}>Главная</a>{nav}<a href="/account">Личный кабинет</a><a href="/#faq" onClick={()=>P("")}>Вопросы и ответы</a>{extra}{adminLink}</>}
  {panel==="Фильтры"&&<><div className="filterbody">{filterOrder.filter(g=>(!active||g!==k)&&available[g].some(a=>a.length)).map(k=><details key={k} open={k===filterOrder[0]||options[k].some(x=>chosen.includes(x))}><summary>{labels[k]}<ChevronDown/></summary>{options[k].filter((_,j)=>has(k,j)).map(x=><label key={x}><input type="checkbox" checked={chosen.includes(x)} onChange={()=>toggle(x)}/>{x}</label>)}</details>)}</div><div className="filterend"><button onClick={()=>{set(active?[active]:[]);Q("");more(9)}}>Сбросить</button><button className="add" onClick={()=>P("")}>Показать · {found.length}</button></div></>}
