@@ -4,6 +4,7 @@ import {Plus,Trash2,Pencil,Undo2,Search,ImagePlus,FileText,Check,ChevronDown,X} 
 import {blank,type Product,type Site} from '../content'
 import {defaults} from '../defaults'
 import {options,labels} from '../books'
+import {plannedHosting,activeHosting} from '../hosting'
 import {documents,topics} from '../help-data'
 import './admin.css'
 const status={live:'На сайте',draft:'Черновик',deleted:'Удалён'}
@@ -70,6 +71,14 @@ export default function Admin(){
  :tab===1?<form onSubmit={e=>{e.preventDefault();save({id:'home',rev:site.rev,blocks:home},'Главная страница обновлена.')}}>
  <div className="paper"><p>Сохраняйте короткие заголовки и подписи в одну или две строки. Изменения появятся в магазине после сохранения и обновления страницы.</p>
  {blocks.map(([title,fields],idx)=><details key={title} open={idx===0}><summary>{title}<ChevronDown size={18}/></summary>
+ {Object.hasOwn(fields,'privacy')&&<div style={{background:'#f1f7e8',padding:16,borderRadius:14,margin:'12px 0'}}>
+ <strong>Хостинг в политике конфиденциальности</strong>
+ {home.privacy.includes(plannedHosting)?<>
+ <p>Пока указан план переноса. После переноса сайта, данных кабинетов, заказов и файлов на REG.RU проверьте расположение серверов и резервных копий. Убедитесь, что Vercel Blob больше не используется.</p>
+ <p>{activeHosting}</p>
+ <button type="button" disabled={busy} onClick={()=>{if(confirm('Перенос завершён и размещение данных в России проверено? Изменится только текст политики. Для публикации сохраните изменения.'))update('privacy',home.privacy.replace(plannedHosting,activeHosting))}}>Подставить текст после переноса на REG.RU</button>
+ </>:home.privacy.includes(activeHosting)?<><p>В тексте указан хостинг REG.RU в России. Изменения публикуются после сохранения.</p><button type="button" disabled={busy||home.privacy.length-activeHosting.length+plannedHosting.length>3000} onClick={()=>update('privacy',home.privacy.replace(activeHosting,plannedHosting))}>Вернуть текст о планируемом переносе</button></>:<p>Текст изменён вручную. Проверьте раздел «Обработка и сервисы» в политике ниже.</p>}
+ </div>}
  {Object.entries(fields).map(([k,t])=>k.startsWith('image')||k==='freePdf'?file(k,t,k==='freePdf'?'sample':'cover'):<label key={k}>{t}<textarea rows={Object.hasOwn(documents,k)?12:idx===11?3:idx===13?12:idx>=12?5:2} maxLength={Object.hasOwn(documents,k)?3000:idx>=11?2500:k.startsWith('caption')?50:35} value={home[k]} onChange={e=>update(k,e.target.value)}/></label>)}
  <button type="button" className="revert" disabled={busy} onClick={()=>{if(confirm('Вернуть исходное содержание этого блока?')){H({...home,...Object.fromEntries(Object.keys(fields).map(k=>[k,defaults[k]]))});D(true)}}}>Вернуть исходный блок</button></details>)}</div>
  <div className="dock"><button type="button" onClick={()=>switchTab(1)}>Отменить правки</button><button className="primary" disabled={busy||!dirty}>Сохранить изменения</button></div></form>
